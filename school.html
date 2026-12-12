@@ -3,7 +3,125 @@
 <head><script>(()=>{const P='school:',S=Storage.prototype;for(const m of ['getItem','setItem','removeItem']){const f=S[m];S[m]=function(k,...a){return f.call(this,P+k,...a)}}})()</script>
 <meta charset="utf-8">
 <meta name="game-edition" content="casual" data-locked>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<script>/* mobile: ранний выбор режима, чтобы не мигала десктопная вёрстка */(function(){try{var f=/[?&]m=([01])\b/.exec(location.search);if(f)localStorage.setItem('fl-mob',f[1]);var v=localStorage.getItem('fl-mob');var on=v==='1'?true:v==='0'?false:matchMedia('(max-width:900px),(pointer:coarse) and (max-height:520px) and (max-width:1100px)').matches;if(on)document.documentElement.classList.add('mob')}catch(e){}})()</script>
+<style id="mobile-css">
+/* =====================================================================
+   МОБИЛЬНАЯ ВЕРСИЯ (телефоны). Включается классом html.mob, который ставит
+   mobile.js на узких экранах (≤900 px) и на телефонах в ландшафте.
+   Принудительно: ?m=1 (мобильная) / ?m=0 (обычная) в адресе страницы.
+   Десктопные стили не меняются: всё ниже начинается с html.mob.
+   Три колонки превращаются в три экрана с нижней панелью навигации:
+     #L → «Меню», #M → «Активы», #X → «Экран» (график, портфель, город и т. д.)
+   ===================================================================== */
+#mnav{display:none}
+html.mob{--mnb:calc(58px + env(safe-area-inset-bottom,0px));padding:0!important;background:#000;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.mob,html.mob body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.mob body{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top,0px);height:auto;
+  display:flex!important;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html.mob *{-webkit-tap-highlight-color:transparent}
+html.mob button,html.mob a,html.mob [data-a],html.mob select,html.mob label{touch-action:manipulation}
+html.mob button{-webkit-user-select:none;user-select:none}
+
+/* ---------- каркас: три панели друг на друге, видна одна ---------- */
+html.mob #TK{flex:none;padding:6px 10px}
+html.mob .app{flex:1 1 auto;min-height:0;height:auto!important;display:block!important;position:relative;overflow:hidden;grid-template-columns:none!important}
+html.mob #L,html.mob #M,html.mob #X{position:absolute!important;inset:0;width:100%!important;max-width:none!important;height:100%!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  visibility:hidden;opacity:0;pointer-events:none;transition:opacity .15s ease;border:0!important;resize:none}
+html.mob[data-mp=L] #L,html.mob[data-mp=M] #M,html.mob[data-mp=X] #X{visibility:visible;opacity:1;pointer-events:auto;z-index:2}
+html.mob #L{padding:14px 14px 22px;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-content:start;grid-auto-rows:max-content;overflow:hidden auto!important}
+/* порядок в меню: профиль → портфели → «+» → разделы → быстрые переключатели → подвал */
+html.mob #L>*,html.mob #L .tl>*{grid-column:1/-1;margin:0;min-width:0;width:auto}
+html.mob #L .tl{display:contents}
+html.mob #L .tl>.sp2,html.mob #L .tl>.br{display:none!important}
+html.mob #L .me{order:0}
+html.mob #L .lh{order:1;margin:10px 0 0;font-size:19px}
+html.mob #L .scl.pl{order:2;display:flex!important;flex-direction:column;gap:8px}
+html.mob #L .tl>.plus{order:3}
+html.mob #L .tl>*{order:20}
+html.mob #L .tl>[data-a=prop]{order:4}
+html.mob #L .tl>[data-a=feed]{order:5}
+html.mob #L .tl>[data-a=exch]{order:6}
+html.mob #L .tl>[data-a=mgmt]{order:7}
+html.mob #L .tl>[data-a=city]{order:8}
+html.mob #L .tl>[data-a=cal],html.mob #L .tl>[data-a=course]{order:9;grid-column:span 2}
+html.mob #L .tl>[data-a=ach],html.mob #L .tl>[data-a=bp]{order:10}
+html.mob #L .tl>[data-a=nf],html.mob #L .tl>[data-a=lang],html.mob #L .tl>[data-a=theme],html.mob #L .tl>[data-a=cur]{order:30;grid-column:span 1;display:flex!important;align-items:center;justify-content:center}
+html.mob #L .ft{order:40;padding-bottom:12px}
+html.mob #L .plus{background:transparent;border:2px dashed #666;border-radius:14px;color:#eee;font-size:0;line-height:1;padding:12px 14px;min-height:48px;align-self:auto;text-align:center}
+html.mob #L .plus::after{content:"+ " attr(aria-label);font-size:16px;font-weight:600}
+html.mob #M{padding:14px 14px 22px}
+html.mob #X{padding:14px 12px 28px!important}
+html.mob .rzh,html.mob .rzr{display:none!important}
+/* вложенные «окна прокрутки» не нужны: прокручивается вся панель целиком */
+html.mob #L>.scl.pl,html.mob #M .scl,html.mob .scl{flex:none!important;max-height:none!important;overflow:visible!important}
+html.mob .evl{max-height:none}
+
+/* ---------- нижняя панель ---------- */
+html.mob #mnav{display:flex;flex:none;background:#000;border-top:1px solid #2f2f2f;padding-bottom:env(safe-area-inset-bottom,0px);z-index:10;position:relative}
+html.mob.kb #mnav{display:none}
+#mnav button{flex:1 1 0;min-width:0;min-height:58px;background:none;border:0;border-top:3px solid transparent;color:#9a9a9a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:4px 2px;border-radius:0}
+#mnav button i{font-style:normal;font-size:21px;line-height:1}
+#mnav button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mob[data-mp=L] #mnav [data-mp=L],html.mob[data-mp=M] #mnav [data-mp=M],html.mob[data-mp=X] #mnav [data-mp=X]{color:var(--or);border-top-color:var(--or)}
+#mnav button:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+
+/* ---------- крупнее зоны нажатия, поля ввода без авто-зума iOS ---------- */
+html.mob input,html.mob select,html.mob textarea{font-size:16px!important}
+html.mob input[type=text],html.mob input[type=search],html.mob input[type=number],html.mob input[type=password],html.mob input:not([type]){min-height:44px}
+html.mob .pr button,html.mob .tb button,html.mob .del,html.mob .btn,html.mob .bx,html.mob .buy,html.mob .pr2{min-height:42px}
+html.mob .tb{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex-wrap:nowrap}
+html.mob .tb::-webkit-scrollbar{display:none}
+html.mob .tb{gap:2px}
+html.mob .tb button{flex:none;white-space:nowrap;font-size:15px;padding:9px 11px}
+html.mob #L .tl .ib,html.mob #L .plus{min-height:46px}
+html.mob .pc{padding:12px 14px}
+html.mob .as{padding:10px 14px}
+html.mob .mh{margin-top:6px}
+
+/* ---------- заголовки и карточки в панели «Экран» ---------- */
+html.mob .hd{padding:14px 16px!important;border-radius:22px!important;gap:10px}
+html.mob .hd h2{font-size:22px!important}
+html.mob .dg,html.mob .gr2,html.mob .ag,html.mob .cv{grid-template-columns:1fr!important}
+html.mob #X table{max-width:100%}
+html.mob #X img,html.mob #X svg,html.mob #X canvas{max-width:100%}
+html.mob #X pre,html.mob #X code{white-space:pre-wrap;word-break:break-word}
+
+/* ---------- окна (модалки) ---------- */
+html.mob #ov{padding:10px;align-items:center}
+html.mob .mo{border-radius:26px!important;padding:22px 18px!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px))!important;width:100%!important}
+html.mob .mo h2,html.mob .mo h3{overflow-wrap:anywhere}
+html.mob .pm-box{border-radius:22px!important;padding:20px 16px!important;max-height:calc(100dvh - 24px)!important;width:min(560px,100%)!important}
+
+/* ---------- всплывающее поверх панели навигации ---------- */
+html.mob .obx{left:8px!important;right:8px;max-width:none!important;bottom:calc(var(--mnb) + 8px)!important}
+html.mob .obx .mi.bust{height:min(15vh,110px)!important}
+html.mob #ftip{bottom:calc(var(--mnb) + 10px)!important}
+html.mob #tt{bottom:calc(var(--mnb) + 8px)!important}
+html.mob .tuw{padding:0 8px;width:100%}
+html.mob .tub{margin-bottom:calc(var(--mnb) + 6px)}
+
+/* «Имущество»: две колонки не должны раздвигаться содержимым (иначе на 360 px вылезает вправо) */
+html.mob .pg4{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+html.mob .pg4>*{min-width:0}
+
+/* ---------- компактные кнопки периодов и режимов графика ---------- */
+html.mob .pr{gap:6px}
+html.mob .pr .sp{display:none}
+html.mob #X .pr button{padding:7px 11px;font-size:14px;min-height:38px}
+
+/* ---------- телефон в ландшафте: панель ниже ---------- */
+@media (max-height:480px){
+  html.mob{--mnb:calc(44px + env(safe-area-inset-bottom,0px))}
+  #mnav button{min-height:44px;flex-direction:row;gap:8px;font-size:12px}
+  #mnav button i{font-size:18px}
+  html.mob #TK{display:none}
+  html.mob #L,html.mob #M{padding:10px 12px 16px}
+}
+</style>
 <title>Симулятор портфеля</title>
 <style>
 :root{--mb:#fff;--cd:#fff;--ink:#222;--mu:#777;--ln:#e6e6e6;--or:#ff9900;--gn:#6fac47;--up:#0a9d4b;--dn:#d32f2f;--sh:0 2px 14px rgba(0,0,0,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -9428,6 +9546,159 @@ ${rowH(L2('Налоговый вычет 13 % (возврат НДФЛ)', 'Tax d
   const CUT_ID = /^(bp_season.*|fly\d*|golf|hm\d*|lawy|lv\d+|passport|tx\d+|art\d*|air.*|gal.*)$/;
   safe(() => { for (let i = ACH.length - 1; i >= 0; i--) if (CUT_ID.test(String(ACH[i].id))) ACH.splice(i, 1) });
   window.__CASUAL_CUT_ACH = true;
+})();
+</script>
+<script id="mobile-js">
+/* =====================================================================
+   mobile.js — мобильная версия FinLis / Oversize.
+   Ставится ПОСЛЕДНИМ скриптом перед </body> (нужны глобальные S, render, obPaint).
+   Ничего не меняет в игровой логике: только показывает одну из трёх колонок
+   (#L меню, #M активы, #X экран) и добавляет нижнюю панель навигации.
+   ===================================================================== */
+(function(){
+'use strict';
+const D=document,H=D.documentElement;
+const $=s=>D.querySelector(s);
+
+/* ---------- когда включаться ---------- */
+const MQ=matchMedia('(max-width:900px),(pointer:coarse) and (max-height:520px) and (max-width:1100px)');
+function force(){try{const m=/[?&]m=([01])\b/.exec(location.search);if(m)localStorage.setItem('fl-mob',m[1]);return localStorage.getItem('fl-mob')}catch(e){return null}}
+const FORCE=force();
+const want=()=>FORCE==='1'?true:FORCE==='0'?false:MQ.matches;
+const isMob=()=>H.classList.contains('mob');
+
+/* ---------- подписи (ru / en / zh) ---------- */
+const T={
+  menu:{ru:'Меню',en:'Menu',zh:'菜单'},
+  assets:{ru:'Активы',en:'Assets',zh:'资产'},
+  port:{ru:'Портфель',en:'Portfolio',zh:'组合'},
+  chart:{ru:'График',en:'Chart',zh:'图表'},
+  screen:{ru:'Экран',en:'Screen',zh:'页面'}
+};
+const lang=()=>H.classList.contains('zh')?'zh':(typeof LG!=='undefined'&&LG==='en'?'en':'ru');
+const tr=k=>T[k][lang()]||T[k].ru;
+/* какая кнопка в меню соответствует открытому разделу (оттуда берём локализованную подпись и значок) */
+const VIEWBTN={prop:'prop',feed:'feed',mgmt:'mgmt',city:'city',cal:'cal',course:'course',ach:'ach',bp:'bp',prof:'prof',lvl:'ach',evs:'mgmt'};
+const VIEWICO={lvl:'⭐',evs:'🎯',course:'🎓'};
+
+/* ---------- нижняя панель ---------- */
+const nav=D.createElement('nav');nav.id='mnav';nav.setAttribute('aria-label','Навигация');
+nav.innerHTML='<button type="button" data-mp="L"><i></i><span></span></button><button type="button" data-mp="M"><i></i><span></span></button><button type="button" data-mp="X"><i></i><span></span></button>';
+D.body.appendChild(nav);
+const nb=p=>nav.querySelector('[data-mp='+p+']');
+function setNb(p,ico,txt){const b=nb(p);if(!b)return;b.firstChild.textContent=ico;if(b.lastChild.textContent!==txt)b.lastChild.textContent=txt}
+const emo=s=>{const m=/^\s*(\p{Extended_Pictographic}️?)/u.exec(s||'');return m?m[1]:''};
+const clean=s=>(s||'').replace(/^\s*\p{Extended_Pictographic}️?\s*/u,'').split(/\s[·•(]/)[0].trim();
+function thirdTab(){
+  if(typeof S==='undefined')return['▣',tr('screen')];
+  const v=S.view;
+  if(v==='port')return['📊',tr('port')];
+  if(v==='ex')return['📈',tr('chart')];
+  const sel=VIEWBTN[v],b=sel&&$('#L [data-a='+sel+']');
+  let ico=VIEWICO[v]||'',txt='';
+  if(b){ico=ico||emo(b.textContent);txt=v==='prof'?'':clean(b.textContent)}
+  if(v==='prof'){ico='👤'}
+  if(!txt||txt.length>14)txt=({prof:{ru:'Профиль',en:'Profile',zh:'资料'},lvl:{ru:'Уровни',en:'Levels',zh:'等级'},evs:{ru:'Ивенты',en:'Events',zh:'活动'}}[v]||{})[lang()]||txt||tr('screen');
+  return[ico||'▣',txt];
+}
+function updNav(){
+  setNb('L','☰',tr('menu'));setNb('M','💼',tr('assets'));
+  const t=thirdTab();setNb('X',t[0],t[1]);
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.mp===H.dataset.mp?'page':'false'));
+}
+
+/* ---------- переключение панелей (+ кнопка «Назад» на телефоне) ---------- */
+function setPane(p,push){
+  if(!/^[LMX]$/.test(p))return;
+  const same=H.dataset.mp===p;H.dataset.mp=p;
+  if(!same&&push&&isMob()){try{history.pushState({mp:p},'')}catch(e){}}
+  updNav();syncOb();
+}
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mp]');if(b)setPane(b.dataset.mp,true)});
+addEventListener('popstate',e=>{const p=e.state&&e.state.mp;if(p&&isMob())setPane(p,false)});
+
+/* ---------- куда переходить после нажатия ---------- */
+const L_STAY=new Set(['cur','nf','lang','theme','newp','rs','rs2','wn','wnclose']);
+const modalOpen=()=>{const o=D.getElementById('ov');return !!(o&&!o.hidden&&o.offsetParent!==null)||!!D.querySelector('.pm-ov,#govm,.bkhost')};
+function route(a,from){
+  if(!isMob())return;
+  if(a==='asset'){setPane('X',true);return}
+  if(from==='L'){
+    if(L_STAY.has(a)||modalOpen())return;
+    setPane(a==='exch'?'M':'X',true);
+  }
+}
+D.addEventListener('click',e=>{
+  if(!isMob())return;
+  const t=e.target.closest&&e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,from=t.closest('#L')?'L':t.closest('#M')?'M':t.closest('#X')?'X':'';
+  setTimeout(()=>route(a,from),0);
+},true);
+
+/* ---------- после каждой перерисовки ---------- */
+let lastKey='',lastType='';
+function afterRender(){
+  if(!isMob())return;
+  try{
+    const type=S.view==='port'?'p':'e',key=S.view+'|'+S.sel+'|'+(S.view==='ex'?S.asset:'');
+    if(key!==lastKey){lastKey=key;const x=$('#X');if(x)x.scrollTop=0}
+    if(type!==lastType){lastType=type;const m=$('#M');if(m)m.scrollTop=0}
+  }catch(e){}
+  updNav();syncOb();
+}
+if(typeof render==='function'){const r0=render;render=function(){const x=r0.apply(this,arguments);try{afterRender()}catch(e){}return x}}
+
+/* ---------- подсказки Лиса: стрелка только если нужный элемент на видимой панели ---------- */
+const paneOf=el=>{const n=el&&el.closest&&el.closest('#L,#M,#X');return n?n.id:''};
+function syncOb(){
+  const p=D.getElementById('obp');if(!p)return;
+  let vis=true;
+  try{if(isMob()&&typeof OBSEL!=='undefined'&&OBSEL){const el=D.querySelector(OBSEL),pn=paneOf(el);if(pn&&pn!==H.dataset.mp)vis=false}}catch(e){}
+  p.style.visibility=vis?'':'hidden';
+}
+if(typeof obPaint==='function'){const o0=obPaint;obPaint=function(){const x=o0.apply(this,arguments);try{syncOb()}catch(e){}return x}}
+/* обучение/подсветка вызывают scrollIntoView на нужном элементе — заодно открываем его панель */
+const siv=Element.prototype.scrollIntoView;
+Element.prototype.scrollIntoView=function(){
+  try{if(isMob()){const pn=paneOf(this);if(pn&&pn!==H.dataset.mp)setPane(pn,false)}}catch(e){}
+  return siv.apply(this,arguments);
+};
+
+/* ---------- клавиатура: прячем нижнюю панель, пока вводят текст ---------- */
+const TXT='input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]),textarea,select';
+D.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(TXT))H.classList.add('kb')});
+D.addEventListener('focusout',()=>setTimeout(()=>{const a=D.activeElement;if(!a||!a.matches||!a.matches(TXT))H.classList.remove('kb')},60));
+
+/* ---------- включение / выключение режима ---------- */
+function startPane(){
+  try{
+    if(!S.ports||!S.ports.length)return'L';
+    if(S.view==='ex'&&!S.asset)return'M';
+    return'X';
+  }catch(e){return'L'}
+}
+function apply(){
+  const on=want();
+  H.classList.toggle('mob',on);
+  if(on&&!H.dataset.mp){
+    const p=H.dataset.mp&&/^[LMX]$/.test(H.dataset.mp)?H.dataset.mp:startPane();
+    H.dataset.mp=p;
+    try{history.replaceState({mp:p},'')}catch(e){}
+    updNav();
+  }
+  if(!on){H.removeAttribute('data-mp');H.classList.remove('kb')}
+}
+apply();
+(MQ.addEventListener?MQ.addEventListener.bind(MQ,'change'):MQ.addListener.bind(MQ))(apply);
+/* после входа в аккаунт (когда игра полностью отрисована) ставим правильную стартовую панель один раз */
+let first=1;
+function once(){
+  if(!first)return;
+  try{if(typeof S==='undefined'||!D.querySelector('#L .me'))return}catch(e){return}
+  first=0;
+  if(isMob()){const p=startPane();H.dataset.mp=p;try{history.replaceState({mp:p},'')}catch(e){}updNav()}
+}
+setTimeout(once,400);setTimeout(once,1500);
 })();
 </script>
 </body>

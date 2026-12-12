@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.ktotolis.finlis",
+  "appName": "FinLis",
+  "webDir": "www",
+  "backgroundColor": "#121212",
+  "server": { "androidScheme": "https" }
+}
