@@ -1,0 +1,86 @@
+# Собирает Android-APK из файлов сайта и кладёт его в Releases (тег apk-latest).
+# Запуск: вкладка Actions → «Build APK» → Run workflow.
+name: Build APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Собрать файлы игры в www
+        # Берём все файлы сайта из корня репозитория (html, js, картинки, манифест). Архивы .zip не берём.
+        run: |
+          mkdir -p www
+          cp *.html *.js *.webp *.png *.webmanifest www/
+          # В приложении сразу открываем игру, а не сайт-визитку
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=oversize.html">' > www/index.html
+      - name: Установить Capacitor
+        run: npm install
+      - name: Создать Android-проект
+        run: npx cap add android
+      - name: Сертификат Минцифры (иначе котировки Мосбиржи в приложении не грузятся)
+        run: |
+          RAW=android/app/src/main/res/raw
+          mkdir -p $RAW android/app/src/main/res/xml
+          # Сначала берём сертификат, который вы положили в репозиторий (russian_root_ca.crt / .pem / .cer),
+          # иначе пробуем скачать с gu-st.ru (российские сайты могут не отвечать серверам GitHub).
+          SRC=$(ls russian_root_ca.* 2>/dev/null | head -1 || true)
+          if [ -n "$SRC" ]; then cp "$SRC" /tmp/ca.in
+          else
+            curl -fsSL https://gu-st.ru/content/lkp/russian_trusted_root_ca_pem.crt -o /tmp/ca.in \
+              || curl -fsSL https://gu-st.ru/content/Other/doc/russiantrustedca.pem -o /tmp/ca.in
+          fi
+          # формат PEM или DER — приводим к PEM
+          openssl x509 -in /tmp/ca.in -out $RAW/russian_root_ca.pem 2>/dev/null \
+            || openssl x509 -inform der -in /tmp/ca.in -out $RAW/russian_root_ca.pem
+          openssl x509 -in $RAW/russian_root_ca.pem -noout -subject -enddate
+          cat > android/app/src/main/res/xml/network_security_config.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+            <base-config cleartextTrafficPermitted="false">
+              <trust-anchors>
+                <certificates src="system"/>
+                <certificates src="@raw/russian_root_ca"/>
+              </trust-anchors>
+            </base-config>
+          </network-security-config>
+          XML
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          assert '<application' in s
+          if 'networkSecurityConfig' not in s:
+              s=s.replace('<application','<application android:networkSecurityConfig="@xml/network_security_config"',1)
+          open(p,'w',encoding='utf-8').write(s)
+          print('manifest patched')
+          PY
+      - name: Иконка приложения
+        run: |
+          pip install pillow
+          python3 make-icons.py
+      - name: Скопировать игру в приложение
+        run: npx cap sync android
+      - name: Собрать APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Выложить в Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk FinLis.apk
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "FinLis APK" --notes "Android-приложение FinLis"
+          gh release upload apk-latest FinLis.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinLis-apk
+          path: FinLis.apk
