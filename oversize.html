@@ -1582,6 +1582,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   const $ = s => root.querySelector(s), card = h => { root.innerHTML = `<div class="c" role="dialog" aria-modal="true"><div class="lgs" role="group" aria-label="Language / Язык"><button type="button" data-lg="ru" aria-pressed="${glang() !== 'en'}" class="${glang() !== 'en' ? 'on' : ''}">RU</button><button type="button" data-lg="en" aria-pressed="${glang() === 'en'}" class="${glang() === 'en' ? 'on' : ''}">EN</button></div><h2>🦊 FinLis</h2><div style="color:#a9b0c6;font-size:13px;margin-bottom:8px">${trA('Симулятор финансовой и инвестиционной грамотности для молодёжи')}</div>${trA(h)}</div>`;
     root.querySelectorAll('[data-lg]').forEach(b => { b.onclick = () => setLg(b.dataset.lg) }) };
   const setLg = l => { try { ls.setItem('game_language', l); ls.setItem('sim-lang', l) } catch (e) {} document.documentElement.lang = l;
+    try { if (typeof LG !== 'undefined') LG = l === 'en' ? 'en' : 'ru' } catch (e) {}   /* иначе переводчик игры (LG) переводит русский текст экрана входа кусками */
     const keep = {}; root.querySelectorAll('input').forEach(i => { keep[i.id] = i.value }); const s = scr; if (s) s.f.apply(null, s.a);
     root.querySelectorAll('input').forEach(i => { if (keep[i.id] != null) i.value = keep[i.id] }) };
   const err = m => { const e = $('.er'); if (e) e.textContent = trA(m) };
@@ -1659,7 +1660,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   var CFG = { url: 'https://ksmnisogxmkwxsqlbxmx.supabase.co', key: 'sb_publishable_bGnGOig42Z6IBKVdKEPkGw_bGE3sJpY', domain: 'finlis.app', room: 'global' };
   var ls = window.localStorage, rawSet = Storage.prototype.setItem, BASE = 'sim-portfolio-v1';
   var SK = 'ig-cloud-v1:', OFF = 'ig-cloud-off:', LMK = 'ig-cloud-lm', SEEN = 'ig-chat-seen';
-  var enL = function () { return !!window.LG && window.LG !== 'ru' };
+  var enL = function () { try { return LG === 'en' } catch (e) { try { return (ls.getItem('game_language') || ls.getItem('sim-lang') || 'ru') === 'en' } catch (e2) { return false } } };
 
   var TX = {
     chat: ['Чат', 'Chat'], cloud: ['Облако', 'Cloud'], ph: ['Сообщение…', 'Message…'], send: ['Отправить', 'Send'],
