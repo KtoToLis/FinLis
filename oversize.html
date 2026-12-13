@@ -889,7 +889,7 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventList
   if(w.state==='installed'&&navigator.serviceWorker.controller){try{toast((typeof LG!=='undefined'&&LG==='en')?'🔄 A new version is ready. Reload the page to update.':'🔄 Вышла новая версия. Перезагрузите страницу, чтобы обновиться.')}catch(e){}}})})
 }).catch(()=>{}))
 </script>
-</head>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinLis"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head>
 <body>
 <script>/* Псевдо-3D «Имущество»: спрайты 36 кадров вшиты ниже (data:image/webp) */
 window.P360CFG=window.P360CFG||{};
@@ -1512,7 +1512,10 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   const jset = (k, v) => { try { ls.setItem(k, JSON.stringify(v)) } catch (e) {} };
   const accts = () => jget(ACC, {});
   const user = () => { try { return ss.getItem('ig-user') } catch (e) { return null } };
-  const authed = () => { try { const u = user(); return !!u && ss.getItem('ig-auth') === '1' && !!accts()[u] } catch (e) { return false } };
+  /* демо без регистрации: ?guest=1 — отдельное «гостевое» сохранение, без облака и чата */
+  const GUESTID = '~guest';
+  try { if (/[?&]guest=1(&|$)/.test(location.search)) { ss.setItem('ig-user', GUESTID); ss.setItem('ig-auth', '1') } } catch (e) {}
+  const authed = () => { try { const u = user(); return !!u && ss.getItem('ig-auth') === '1' && (u === GUESTID || !!accts()[u]) } catch (e) { return false } };
 
   /* форматирование длительностей для подписей «N с» → сутки */
   window.fmtDur = s => { s = Math.round(s); const en = window.LG === 'en';
@@ -1520,11 +1523,11 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     if (s >= 3600) return Math.round(s / 360) / 10 + (en ? ' h' : ' ч'); if (s >= 120) return Math.round(s / 60) + (en ? ' min' : ' мин'); return s + (en ? ' s' : ' с') };
 
   const u0 = authed() ? user() : null, a0 = u0 ? accts()[u0] : null;
-  window.IG_SAVEK = a0 && !a0.legacy ? BASE + ':' + u0 : BASE;      // ключ сохранения игры — свой у каждого аккаунта
+  window.IG_SAVEK = u0 === GUESTID ? BASE + ':' + GUESTID : a0 && !a0.legacy ? BASE + ':' + u0 : BASE;      // ключ сохранения игры — свой у каждого аккаунта
   if (u0) { IG.tfa.KEY = 'sim-2fa-v1:' + u0; IG.age.KEY = 'sim-age-v1:' + u0 }
   IG.auth = {
     user: u0, authed: !!u0,
-    logout() { try { ss.removeItem('ig-auth'); ss.removeItem('ig-user') } catch (e) {} location.reload() },
+    logout() { try { ss.removeItem('ig-auth'); ss.removeItem('ig-user') } catch (e) {} if (u0 === GUESTID) location.replace(location.pathname); else location.reload() },
     has2fa: () => !!(u0 && accts()[u0] && accts()[u0].tfa),
   };
   /* ожидание ответа о возрасте перед онбордингом */
@@ -1682,6 +1685,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     sendfail: ['Не отправлено. Проверьте связь.', 'Not sent. Check your connection.'],
     taken: ['Такой ник уже занят', 'This nickname is already taken'], bad: ['Неверный логин или пароль', 'Wrong login or password'],
     cfg: ['Ошибка облака', 'Cloud error'], confirm: ['Облако требует подтверждения почты: отключите Confirm email в Supabase.', 'Cloud requires email confirmation: turn off Confirm email in Supabase.'],
+    demo: ['🧪 Демо без регистрации', '🧪 Demo without sign-up'], signup: ['Зарегистрироваться', 'Sign up'],
     connecting: ['☁ Подключаем облако…', '☁ Connecting the cloud…'], link: ['ссылка', 'link'],
     rules: ['Не публикуйте личные данные: имя, телефон, адрес.', 'Do not share personal data: name, phone, address.']
   };
@@ -1851,7 +1855,10 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       '#igc-p .ic-m small{opacity:.6;margin-left:6px}#igc-p .ic-m .ic-a{display:inline-block;margin-left:6px;opacity:.55;background:none;border:0;color:inherit;padding:0 4px;font-size:13px;min-height:24px}#igc-p .ic-m .ic-a:hover{opacity:1}' +
       '#igc-p .ic-e{margin:auto;opacity:.6;text-align:center;padding:20px}#igc-p .ic-rl{padding:0 12px 6px;font-size:11px;opacity:.55}' +
       '#igc-p form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--ln,#ddd)}#igc-p input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln,#ccc);background:var(--mb,#fff);color:inherit}' +
-      '#igc-p .ic-st{padding:2px 12px 8px;font-size:12px;opacity:.7;min-height:18px}';
+      '#igc-p .ic-st{padding:2px 12px 8px;font-size:12px;opacity:.7;min-height:18px}' +
+      '#igc-guest{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:14px;z-index:15;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:6px 8px 6px 14px;border-radius:99px;background:#000;color:#fff;font:13px/1.3 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.4)}' +
+      '#igc-guest button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:99px;background:var(--or,#f90);color:#000;padding:8px 14px;min-height:36px;white-space:nowrap}' +
+      'html.mob #igc-guest{bottom:calc(66px + env(safe-area-inset-bottom,0px))}html.ig-lock #igc-guest,html.kb #igc-guest{display:none}';
     document.head.appendChild(s);
   }
   function build() {
@@ -1964,8 +1971,14 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     try { await token(); if (!cur.pnick) await loadProfile(); status = 'ok'; lastSync = lastSync || Date.now(); paint(); await checkRemote(); if (status === 'ok') paint(); tick() }
     catch (e) { status = cur && cur.dead ? 'auth' : (isNet(e) ? 'net' : 'err'); paint() }
   }
+  var GUEST = '~guest';
+  function guestChip() {
+    css(); var c = el('div', { id: 'igc-guest' }, [el('span', { text: t('demo') }), el('button', { type: 'button', text: t('signup') })]);
+    c.querySelector('button').onclick = function () { IG.auth.logout() }; document.body.appendChild(c);
+  }
   function init() {
     if (!cur0()) return;                                         // экран входа — облако не нужно
+    if (cur0() === GUEST) { var gg = function () { guestChip() }; if (document.body) gg(); else document.addEventListener('DOMContentLoaded', gg); return }   // гость: без облака и чата
     var go = function () { build(); boot(); clearInterval(poll); poll = setInterval(tick, 45000) };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     var lo = IG.auth.logout;
@@ -6613,7 +6626,7 @@ render();
       <div class="row"><span>💾 ${T('Версия сохранения', 'Save version')}</span><b>${typeof SAVE_V!=='undefined'?SAVE_V:'?'}</b></div>
       <div class="bkr"><button class="btn" data-a="sexp">${T('Скачать сохранение', 'Download save')}</button><button class="btn" data-a="simp">${T('Загрузить сохранение', 'Load save')}</button><button class="btn" data-a="wn">${T('Что нового', 'What’s new')}</button></div>
       <h4 class="stg">${T('Аккаунт и безопасность', 'Account & security')}</h4>
-      <div class="row"><span>👤 ${T('Аккаунт', 'Account')}</span><b>${esc(IG.auth.user)}</b></div>
+      <div class="row"><span>👤 ${T('Аккаунт', 'Account')}</span><b>${esc(IG.auth.user === '~guest' ? 'Гость (демо)' : IG.auth.user)}</b></div>
       <div class="row"><span>🔐 ${T('Двухфакторная защита', 'Two-factor protection')}</span><b>${on ? T('включена', 'on') : T('выключена', 'off')}</b></div>
       <div class="bkr">${on ? `<button class="btn" data-a="ig2off">${T('Отключить 2FA', 'Disable 2FA')}</button>` : `<button class="btn" data-a="ig2on">${T('Подключить 2FA', 'Enable 2FA')}</button>`}</div><div id="ig2box"></div>
       <div class="row" style="margin-top:12px"><span>🎂 ${T('Режим', 'Mode')}</span><b>${IG.age.isAdult() ? '18+' : T('младше 18', 'under 18')}</b></div>
