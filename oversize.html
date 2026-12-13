@@ -1597,11 +1597,18 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     card(`<p>Войдите в аккаунт, чтобы продолжить игру.</p><label for="igu">Логин</label><input id="igu" autocomplete="username" autofocus><label for="igp">Пароль</label><input id="igp" type="password" autocomplete="current-password"><div class="er">${msg || ''}</div><button id="igok">Войти</button><button class="g" id="igreg">Регистрация</button>`);
     const go = async () => {
       if (!subtle) return err('Нужен защищённый контекст (https или localhost) для проверки пароля');
-      const n = key($('#igu').value), a = accts()[n], lk = lockOf(n);
+      const n = key($('#igu').value), lk = lockOf(n); let a = accts()[n];
       if (lk.t > Date.now()) return err('Слишком много попыток. Подождите ' + Math.ceil((lk.t - Date.now()) / 1000) + ' с');
-      if (!a) { bump(n, false); return err('Неверный логин или пароль') }
+      if (!a) {                                                   // нет локального аккаунта: пробуем облако (новое устройство)
+        let cr = null;
+        if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { cr = await IGC.loginNew($('#igu').value.trim(), $('#igp').value) } catch (e) {} $('#igok').disabled = false }
+        if (!cr || !cr.ok) { if (!(cr && cr.net)) bump(n, false); return err(cr && cr.net ? 'Нет связи с облаком. На новом устройстве войти можно только онлайн.' : (cr && cr.msg) || 'Неверный логин или пароль') }
+        const salt = crypto.getRandomValues(new Uint8Array(16)), hh = await kdf($('#igp').value, salt), all = accts();
+        all[n] = { name: cr.nick || $('#igu').value.trim(), salt: b2s(salt), hash: hh, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all); a = all[n];
+      }
       $('#igok').disabled = true; const h = await kdf($('#igp').value, s2b(a.salt)); $('#igok').disabled = false;
       if (!eq(h, a.hash)) { bump(n, false); return err('Неверный логин или пароль') }
+      if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { await IGC.afterLogin(n, a.name, $('#igp').value, !!a.legacy) } catch (e) {} $('#igok').disabled = false }
       bump(n, true); pend = { name: n }; IG.tfa.KEY = 'sim-2fa-v1:' + n;
       if (a.tfa) screen2fa(); else finish(n);
     };
@@ -1616,6 +1623,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(raw)) return err('Логин: 3–20 букв, цифр, «_» или «-»');
       if (p.length < 6) return err('Пароль слишком короткий'); if (p !== $('#igp2').value) return err('Пароли не совпадают');
       const all = accts(); if (all[n]) return err('Такой логин уже занят');
+      if (window.IGC) { $('#igok').disabled = true; const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; let cr = null; try { cr = await IGC.register(raw, p) } catch (e) {} $('#igok').disabled = false; if (cr && cr.err) return err(cr.msg) }
       $('#igok').disabled = true; const salt = crypto.getRandomValues(new Uint8Array(16)), hash = await kdf(p, salt);
       all[n] = { name: raw, salt: b2s(salt), hash, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all);
       pend = { name: n }; IG.tfa.KEY = 'sim-2fa-v1:' + n; screen2faSetup();
@@ -1635,6 +1643,363 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     $('#igsk').onclick = () => finish(pend.name);
   }
   screenLogin();
+})();
+
+</script>
+<script>
+/* ============ cloud.js — облако FinLis (Supabase): вход по нику, синхронизация прогресса, общий чат ============
+   Без SDK, только fetch. Локальные аккаунты остаются: облако — надстройка. Нет связи → игра работает как раньше.
+   В облако уходит: ник, прогресс игры, сообщения чата. Пароль на сервер НЕ отправляется: уходит его производная (PBKDF2). */
+(function () {
+  'use strict';
+  if (window.IGC) return;
+  var CFG = { url: 'https://ksmnisogxmkwxsqlbxmx.supabase.co', key: 'sb_publishable_bGnGOig42Z6IBKVdKEPkGw_bGE3sJpY', domain: 'finlis.app', room: 'global' };
+  var ls = window.localStorage, rawSet = Storage.prototype.setItem, BASE = 'sim-portfolio-v1';
+  var SK = 'ig-cloud-v1:', OFF = 'ig-cloud-off:', LMK = 'ig-cloud-lm', SEEN = 'ig-chat-seen';
+  var enL = function () { return !!window.LG && window.LG !== 'ru' };
+
+  var TX = {
+    chat: ['Чат', 'Chat'], cloud: ['Облако', 'Cloud'], ph: ['Сообщение…', 'Message…'], send: ['Отправить', 'Send'],
+    empty: ['Пока тут тихо. Напишите первым.', 'Nothing here yet. Write the first message.'],
+    none: ['Облако не подключено. Выйдите из аккаунта и войдите снова при наличии интернета.', 'Cloud is not connected. Log out and log in again when you are online.'],
+    off: ['Облако отключено для этого аккаунта.', 'Cloud is turned off for this account.'],
+    net: ['Нет связи с облаком. Прогресс сохраняется на устройстве.', 'No connection to the cloud. Progress is kept on this device.'],
+    auth: ['Сессия облака истекла. Выйдите и войдите снова.', 'Cloud session expired. Log out and log in again.'],
+    mismatch: ['Этот ник уже занят в облаке с другим паролем. Облако не подключено.', 'This nickname is taken in the cloud with another password. Cloud is not connected.'],
+    err: ['Не удалось сохранить в облако. Повторим позже.', 'Could not save to the cloud. Will retry later.'],
+    big: ['Сохранение слишком большое для облака.', 'The save is too large for the cloud.'],
+    okat: ['☁ Синхронизировано в ', '☁ Synced at '],
+    syncing: ['☁ Синхронизация…', '☁ Syncing…'],
+    syncnow: ['Синхронизировать сейчас', 'Sync now'], retry: ['Повторить', 'Retry'],
+    del: ['Удалить мой аккаунт из облака', 'Delete my cloud account'],
+    delq: ['Удалить из облака ник, сохранение и все ваши сообщения? Игра на этом устройстве останется.', 'Delete your nickname, save and all your messages from the cloud? The game on this device will stay.'],
+    deled: ['Облачный аккаунт удалён.', 'Cloud account deleted.'],
+    on: ['Включить облако снова', 'Turn the cloud on again'], onmsg: ['Выйдите и войдите снова, чтобы подключить облако.', 'Log out and log in again to connect the cloud.'],
+    newer: ['В облаке прогресс новее (с другого устройства).', 'The cloud has newer progress (from another device).'],
+    load: ['Загрузить', 'Load'], loadq: ['Заменить прогресс на этом устройстве облачным? Текущий сохранится как копия.', 'Replace progress on this device with the cloud one? The current one is kept as a backup.'],
+    rep: ['Пожаловаться', 'Report'], repq: ['Отправить жалобу на сообщение?', 'Report this message?'], reped: ['Жалоба отправлена.', 'Report sent.'],
+    rm: ['Удалить', 'Delete'], fast: ['Слишком часто, подождите секунду.', 'Too fast, wait a second.'],
+    sendfail: ['Не отправлено. Проверьте связь.', 'Not sent. Check your connection.'],
+    taken: ['Такой ник уже занят', 'This nickname is already taken'], bad: ['Неверный логин или пароль', 'Wrong login or password'],
+    cfg: ['Ошибка облака', 'Cloud error'], confirm: ['Облако требует подтверждения почты: отключите Confirm email в Supabase.', 'Cloud requires email confirmation: turn off Confirm email in Supabase.'],
+    connecting: ['☁ Подключаем облако…', '☁ Connecting the cloud…'], link: ['ссылка', 'link'],
+    rules: ['Не публикуйте личные данные: имя, телефон, адрес.', 'Do not share personal data: name, phone, address.']
+  };
+  var t = function (k) { var o = TX[k]; return o ? o[enL() ? 1 : 0] : k };
+
+  var jget = function (k, d) { try { var v = ls.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } };
+  var jset = function (k, v) { try { rawSet.call(ls, k, JSON.stringify(v)) } catch (e) {} };
+  var hex = function (buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2) }).join('') };
+  var subtle = (window.crypto || {}).subtle, enc = new TextEncoder();
+  var norm = function (s) { return String(s).normalize('NFC').toLowerCase() };
+
+  async function emailOf(nick) { var h = hex(await subtle.digest('SHA-256', enc.encode('finlis-nick:' + norm(nick)))); return 'n' + h.slice(0, 32) + '@' + CFG.domain }
+  async function derive(nick, pw) {                    // на сервер уходит не пароль, а его производная
+    var k = await subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    return hex(await subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('finlis-cloud-v1:' + norm(nick)), iterations: 100000, hash: 'SHA-256' }, k, 256));
+  }
+
+  /* ---------- HTTP ---------- */
+  async function api(path, o) {
+    o = o || {}; var c = new AbortController(), to = setTimeout(function () { c.abort() }, o.timeout || 10000);
+    try {
+      var h = { apikey: CFG.key, 'Content-Type': 'application/json' };
+      if (o.token) h.Authorization = 'Bearer ' + o.token;
+      if (o.headers) for (var k in o.headers) h[k] = o.headers[k];
+      var r = await fetch(CFG.url + path, { method: o.method || 'GET', headers: h, body: o.body == null ? undefined : JSON.stringify(o.body), signal: c.signal, keepalive: !!o.keepalive });
+      var tx = await r.text(), j = null; try { j = tx ? JSON.parse(tx) : null } catch (e) {}
+      if (!r.ok) { var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); er.status = r.status; er.code = j && (j.error_code || j.code); throw er }
+      return j;
+    } finally { clearTimeout(to) }
+  }
+  var isNet = function (e) { return !e || !e.status };
+
+  /* ---------- сессия ---------- */
+  var cur = null, status = 'none', lastSync = 0, remoteNewer = 0;
+  var sload = function (key) { return jget(SK + key, null) };
+  var ssave = function (s) { jset(SK + s.key, s) };
+  var offOf = function (key) { try { return ls.getItem(OFF + key) === '1' } catch (e) { return false } };
+  function adopt(j, raw) {
+    cur = { key: norm(raw), nick: raw, pnick: null, admin: false, uid: j.user.id, at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+    ssave(cur);
+  }
+  var rp = null;
+  function refresh() {
+    if (rp) return rp;
+    rp = api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: cur.rt } }).then(function (j) {
+      cur.at = j.access_token; cur.rt = j.refresh_token; cur.exp = Date.now() + (j.expires_in || 3600) * 1000; ssave(cur); return cur.at;
+    }).catch(function (e) { if (e.status === 400 || e.status === 401 || e.status === 403) { status = 'auth'; cur.dead = 1 } throw e }).then(function (v) { rp = null; return v }, function (e) { rp = null; throw e });
+    return rp;
+  }
+  async function token() { if (!cur || cur.dead) throw Object.assign(new Error('no session'), { status: 401 }); if (cur.exp - Date.now() > 60000) return cur.at; return refresh() }
+  async function capi(path, o) {
+    o = o || {}; o.token = await token();
+    try { return await api(path, o) } catch (e) { if (e.status === 401 && !o._r) { o._r = 1; cur.exp = 0; o.token = await token(); return api(path, o) } throw e }
+  }
+  async function loadProfile() {
+    var r = await capi('/rest/v1/profiles?select=nick,is_admin&id=eq.' + cur.uid);
+    if (r && r[0]) { cur.pnick = r[0].nick; cur.admin = !!r[0].is_admin; ssave(cur) }
+  }
+
+  async function register(raw, pw) {
+    if (!subtle) return { net: true };
+    try {
+      var j = await api('/auth/v1/signup', { method: 'POST', timeout: 15000, body: { email: await emailOf(raw), password: await derive(raw, pw), data: { nick: raw } } });
+      if (j && j.access_token && j.user) { adopt(j, raw); return { ok: true } }
+      return { err: 1, msg: t('confirm') };
+    } catch (e) {
+      if (isNet(e)) return { net: true };
+      if (e.code === 'user_already_exists' || /already/i.test(e.message)) return { err: 1, taken: 1, msg: t('taken') };
+      return { err: 1, msg: t('cfg') + ': ' + e.message };
+    }
+  }
+  async function signIn(raw, pw, autoCreate) {
+    if (!subtle) return { net: true };
+    try {
+      var j = await api('/auth/v1/token?grant_type=password', { method: 'POST', timeout: 15000, body: { email: await emailOf(raw), password: await derive(raw, pw) } });
+      adopt(j, raw); return { ok: true };
+    } catch (e) {
+      if (isNet(e)) return { net: true };
+      if (e.status === 400 && autoCreate) {                  // старый локальный игрок: создаём ему облачный аккаунт
+        var r = await register(raw, pw); if (r.ok) return { ok: true, created: true }; if (r.net) return { net: true };
+        return { err: 1, mismatch: 1, msg: t('mismatch') };
+      }
+      return { err: 1, msg: e.status === 400 ? t('bad') : t('cfg') + ': ' + e.message };
+    }
+  }
+
+  /* ---------- синхронизация прогресса ---------- */
+  var setLM = function (k, ts) { var m = jget(LMK, {}); m[k] = ts; jset(LMK, m) };
+  var getLM = function (k) { return jget(LMK, {})[k] || 0 };
+  var timer = null, dirty = false, blocking = false;
+  function schedule() { dirty = true; if (timer) return; timer = setTimeout(function () { timer = null; push().catch(function () {}) }, 60000) }
+  async function push(sk, ka) {
+    sk = sk || window.IG_SAVEK; if (!cur || cur.dead || !sk) return; var raw = ls.getItem(sk); if (!raw) return;
+    var data; try { data = JSON.parse(raw) } catch (e) { return }
+    var now = new Date().toISOString(); status = 'syncing'; paint();
+    try {
+      await capi('/rest/v1/saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: cur.uid, data: data, updated_at: now }, keepalive: !!ka && raw.length < 60000, timeout: 20000 });
+      dirty = false; lastSync = Date.now(); setLM(sk, Date.parse(now)); status = 'ok';
+    } catch (e) {
+      status = e.status === 400 && /check|violates/i.test(e.message) ? 'big' : (isNet(e) ? 'net' : (cur && cur.dead ? 'auth' : 'err'));
+      if (!timer) timer = setTimeout(function () { timer = null; push().catch(function () {}) }, 90000);
+      throw e;
+    } finally { paint() }
+  }
+  async function pullOnLogin(sk) {
+    var rows = await capi('/rest/v1/saves?select=data,updated_at&user_id=eq.' + cur.uid), rm = rows && rows[0], lraw = ls.getItem(sk), lm = getLM(sk);
+    if (rm) {
+      var rt = Date.parse(rm.updated_at) || 0;
+      if (!lraw || rt > lm + 1500) {
+        if (lraw) { Object.keys(ls).forEach(function (k) { if (k.indexOf(sk + ':bak:cloud-') === 0) ls.removeItem(k) }); rawSet.call(ls, sk + ':bak:cloud-' + Date.now(), lraw) }
+        rawSet.call(ls, sk, JSON.stringify(rm.data)); setLM(sk, rt); return { pulled: 1 };
+      }
+      await push(sk);
+    } else if (lraw) await push(sk);
+    return { ok: 1 };
+  }
+  async function checkRemote() {
+    if (!cur || cur.dead) return; var sk = window.IG_SAVEK; if (!sk) return;
+    var rows = await capi('/rest/v1/saves?select=updated_at&user_id=eq.' + cur.uid), rm = rows && rows[0];
+    if (!rm) { if (ls.getItem(sk)) await push(sk); return }
+    remoteNewer = (Date.parse(rm.updated_at) || 0) > getLM(sk) + 120000 ? Date.parse(rm.updated_at) : 0; paint();
+  }
+  async function applyRemote() {
+    var sk = window.IG_SAVEK, rows = await capi('/rest/v1/saves?select=data,updated_at&user_id=eq.' + cur.uid), rm = rows && rows[0]; if (!rm) return;
+    blocking = true;                                             // чтобы игра не перезаписала загруженное при выгрузке страницы
+    var lraw = ls.getItem(sk); if (lraw) rawSet.call(ls, sk + ':bak:cloud-' + Date.now(), lraw);
+    rawSet.call(ls, sk, JSON.stringify(rm.data)); setLM(sk, Date.parse(rm.updated_at) || Date.now()); location.reload();
+  }
+
+  Storage.prototype.setItem = function (k, v) {
+    if (blocking && this === ls && k === window.IG_SAVEK) return;
+    rawSet.apply(this, arguments);
+    try { if (this === ls && k === window.IG_SAVEK && cur0()) { setLM(k, Date.now()); if (cur && !cur.dead) schedule() } } catch (e) {}
+  };
+
+  /* ---------- фильтр чата ---------- */
+  var BAD = /(^|[^а-яёa-z])(х[уy]й|х[уy][еёяюи]|пизд|[её]б[аоуыи]?н|[её]бат|[её]бл[аоиы]|бл[яе]д|бл[яи]т|сук[аиуо](?![а-яё])|сучк|муда[кч]|г[ао]ндон|пид[оа]р|залуп|манд[аыу](?![а-яё]))[а-яё]*/gi;
+  var URLR = /((https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(ru|com|net|org|io|me|su|рф|ly|gg)\b\S*)/gi;
+  function clean(s) {
+    s = String(s).replace(URLR, '[' + t('link') + ']');
+    return s.replace(BAD, function (m, p1) { return p1 + new Array(m.length - p1.length + 1).join('*') });
+  }
+
+  /* ---------- интерфейс ---------- */
+  var ui = null, msgs = [], lastId = 0, open = false, poll = null, pollN = 0, unread = false;
+  var el = function (tag, a, kids) { var e = document.createElement(tag); if (a) for (var k in a) { if (k === 'text') e.textContent = a[k]; else e.setAttribute(k, a[k]) } (kids || []).forEach(function (c) { e.appendChild(c) }); return e };
+  var hhmm = function (iso) { try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) } catch (e) { return '' } };
+  function statusText() {
+    if (status === 'ok') return t('okat') + hhmm(lastSync || Date.now());
+    if (status === 'syncing') return t('syncing');
+    return t(status);
+  }
+  function css() {
+    var s = el('style'); s.textContent =
+      '#igc-fab{position:fixed;right:14px;bottom:14px;z-index:15;width:48px;height:48px;border-radius:50%;border:0;background:var(--or,#f90);color:#000;font-size:22px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}' +
+      '#igc-fab .ic-d{position:absolute;top:5px;right:5px;width:12px;height:12px;border-radius:50%;background:#e53935;border:2px solid #fff;display:none}#igc-fab.ic-un .ic-d{display:block}' +
+      'html.mob #igc-fab{bottom:calc(68px + env(safe-area-inset-bottom,0px));right:10px;width:44px;height:44px}html.ig-lock #igc-fab,html.kb #igc-fab{display:none}' +
+      '#igc-p{position:fixed;z-index:50;right:14px;bottom:14px;width:380px;max-width:calc(100vw - 20px);height:540px;max-height:calc(100% - 28px);background:var(--cd,#fff);color:var(--ink,#222);border:1px solid var(--ln,#ddd);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#igc-p.ic-on{display:flex}' +
+      'html.mob #igc-p{inset:0;width:auto;height:auto;max-width:none;max-height:none;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}' +
+      '#igc-p .ic-h{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--ln,#ddd);font-size:16px}#igc-p .ic-h b{flex:1}' +
+      '#igc-p button{font:inherit;cursor:pointer}#igc-p .ic-ib{background:none;border:0;color:inherit;font-size:18px;min-width:40px;min-height:40px;border-radius:10px}#igc-p .ic-ib:hover{background:rgba(127,127,127,.15)}' +
+      '#igc-p .ic-cs{padding:10px 12px;border-bottom:1px solid var(--ln,#ddd);font-size:13px;display:none;gap:8px;flex-direction:column;background:rgba(127,127,127,.08)}#igc-p .ic-cs.ic-on{display:flex}' +
+      '#igc-p .ic-bt{background:var(--or,#f90);color:#000;border:0;border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px}#igc-p .ic-bt.ic-g{background:none;color:inherit;border:1px solid var(--ln,#ccc);font-weight:400}#igc-p .ic-bt.ic-r{background:#d32f2f;color:#fff}' +
+      '#igc-p .ic-nb{padding:8px 12px;background:rgba(255,153,0,.18);display:none;gap:8px;align-items:center;font-size:13px}#igc-p .ic-nb.ic-on{display:flex}#igc-p .ic-nb span{flex:1}' +
+      '#igc-p .ic-l{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}' +
+      '#igc-p .ic-m{padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.12);align-self:flex-start;max-width:92%;word-break:break-word}#igc-p .ic-m.ic-me{align-self:flex-end;background:rgba(255,153,0,.25)}' +
+      '#igc-p .ic-m small{opacity:.6;margin-left:6px}#igc-p .ic-m .ic-a{display:inline-block;margin-left:6px;opacity:.55;background:none;border:0;color:inherit;padding:0 4px;font-size:13px;min-height:24px}#igc-p .ic-m .ic-a:hover{opacity:1}' +
+      '#igc-p .ic-e{margin:auto;opacity:.6;text-align:center;padding:20px}#igc-p .ic-rl{padding:0 12px 6px;font-size:11px;opacity:.55}' +
+      '#igc-p form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--ln,#ddd)}#igc-p input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln,#ccc);background:var(--mb,#fff);color:inherit}' +
+      '#igc-p .ic-st{padding:2px 12px 8px;font-size:12px;opacity:.7;min-height:18px}';
+    document.head.appendChild(s);
+  }
+  function build() {
+    if (ui || !document.body) return; css();
+    var fab = el('button', { id: 'igc-fab', type: 'button', 'aria-label': t('chat') }, [el('span', { text: '💬' }), el('i', { class: 'ic-d' })]);
+    var csec = el('div', { class: 'ic-cs' }), banner = el('div', { class: 'ic-nb' }), list = el('div', { class: 'ic-l', role: 'log', 'aria-live': 'polite' }), st = el('div', { class: 'ic-st' });
+    var inp = el('input', { type: 'text', maxlength: '500', autocomplete: 'off', enterkeyhint: 'send' }), sb = el('button', { type: 'submit', class: 'ic-bt', text: '➤', 'aria-label': t('send') });
+    var form = el('form', null, [inp, sb]);
+    var title = el('b', { text: '💬 ' + t('chat') }), bc = el('button', { type: 'button', class: 'ic-ib', text: '☁', title: t('cloud'), 'aria-label': t('cloud') }), bx = el('button', { type: 'button', class: 'ic-ib', text: '✕', 'aria-label': 'Close' });
+    var panel = el('section', { id: 'igc-p', role: 'dialog', 'aria-label': t('chat') }, [el('div', { class: 'ic-h' }, [title, bc, bx]), csec, banner, list, el('div', { class: 'ic-rl', text: t('rules') }), st, form]);
+    document.body.appendChild(fab); document.body.appendChild(panel);
+    ui = { fab: fab, panel: panel, csec: csec, banner: banner, list: list, st: st, inp: inp, sb: sb, title: title };
+    fab.onclick = openChat; bx.onclick = closeChat;
+    bc.onclick = function () { csec.classList.toggle('ic-on'); paint() };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) closeChat() });
+    form.onsubmit = function (e) { e.preventDefault(); sendMsg() };
+    paint();
+  }
+  function paint() {
+    if (!ui) return;
+    ui.st.textContent = ''; ui.csec.textContent = '';
+    ui.csec.appendChild(el('div', { text: statusText() }));
+    var live = cur && !cur.dead && status !== 'off';
+    if (live) ui.csec.appendChild(btn(t('syncnow'), 'g', function () { push().catch(function () {}) }));
+    if (status === 'net' || status === 'err') ui.csec.appendChild(btn(t('retry'), 'g', function () { boot(true) }));
+    if (cur && !cur.dead) ui.csec.appendChild(btn(t('del'), 'r', delAccount));
+    if (status === 'off' && cur0()) ui.csec.appendChild(btn(t('on'), 'g', function () { try { ls.removeItem(OFF + cur0()) } catch (e) {} paint(); setNote(t('onmsg')) }));
+    ui.banner.textContent = '';
+    if (remoteNewer && live) { ui.banner.appendChild(el('span', { text: t('newer') })); ui.banner.appendChild(btn(t('load'), '', function () { if (confirm(t('loadq'))) applyRemote().catch(function () { setNote(t('net')) }) })); ui.banner.classList.add('ic-on') } else ui.banner.classList.remove('ic-on');
+    if (!live) { ui.sb.disabled = ui.inp.disabled = true; ui.inp.placeholder = ''; if (!msgs.length) { ui.list.textContent = ''; ui.list.appendChild(el('div', { class: 'ic-e', text: t(status === 'ok' || status === 'syncing' ? 'none' : status) })) } }
+    else { ui.sb.disabled = ui.inp.disabled = false; ui.inp.placeholder = t('ph') }
+  }
+  var note = '', cur0 = function () { return window.IG && IG.auth && IG.auth.user };
+  function setNote(s) { note = s; if (ui) ui.st.textContent = s }
+  function btn(txt, cls, fn) { var b = el('button', { type: 'button', class: 'ic-bt ' + (cls ? 'ic-' + cls : ''), text: txt }); b.onclick = fn; return b }
+  function msgEl(m) {
+    var mine = cur && m.user_id === cur.uid;
+    var d = el('div', { class: 'ic-m' + (mine ? ' ic-me' : ''), 'data-id': m.id });
+    d.appendChild(el('b', { text: m.nick })); d.appendChild(el('small', { text: hhmm(m.created_at) }));
+    d.appendChild(el('br')); d.appendChild(document.createTextNode(clean(m.body)));
+    if (mine || (cur && cur.admin)) { var x = el('button', { type: 'button', class: 'ic-a', text: '🗑', title: t('rm'), 'aria-label': t('rm') }); x.onclick = function () { delMsg(m.id) }; d.appendChild(x) }
+    if (!mine) { var r = el('button', { type: 'button', class: 'ic-a', text: '⚑', title: t('rep'), 'aria-label': t('rep') }); r.onclick = function () { report(m.id) }; d.appendChild(r) }
+    return d;
+  }
+  function renderAll(stick) {
+    var near = ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < 80;
+    ui.list.textContent = '';
+    if (!msgs.length) ui.list.appendChild(el('div', { class: 'ic-e', text: t('empty') }));
+    msgs.forEach(function (m) { ui.list.appendChild(msgEl(m)) });
+    if (stick || near) ui.list.scrollTop = ui.list.scrollHeight;
+  }
+  async function fetchMsgs(full) {
+    if (!cur || cur.dead) return;
+    var q = '/rest/v1/messages?select=id,user_id,nick,body,created_at&room=eq.' + CFG.room;
+    if (full || !lastId) {
+      var rows = await capi(q + '&order=id.desc&limit=50'); rows.reverse(); msgs = rows; lastId = rows.length ? rows[rows.length - 1].id : 0; renderAll(true); return;
+    }
+    var nw = await capi(q + '&id=gt.' + lastId + '&order=id.asc&limit=100');
+    if (nw && nw.length) {
+      var had = !!msgs.length; msgs = msgs.concat(nw).slice(-200); lastId = nw[nw.length - 1].id;
+      if (ui && open) { if (!had) renderAll(true); else { var near = ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < 80; nw.forEach(function (m) { ui.list.appendChild(msgEl(m)) }); if (near) ui.list.scrollTop = ui.list.scrollHeight } }
+    }
+  }
+  async function tick() {
+    if (!cur || cur.dead || document.hidden) return;
+    try {
+      if (open) { pollN++; await fetchMsgs(pollN % 15 === 0); markSeen() }
+      else {
+        var seen = +ls.getItem(SEEN) || 0, r = await capi('/rest/v1/messages?select=id,user_id&room=eq.' + CFG.room + '&id=gt.' + seen + '&order=id.desc&limit=1');
+        unread = !!(r && r.length && r[0].user_id !== cur.uid); if (ui) ui.fab.classList.toggle('ic-un', unread);
+      }
+    } catch (e) {}
+  }
+  function markSeen() { if (lastId) try { rawSet.call(ls, SEEN, String(lastId)) } catch (e) {} unread = false; if (ui) ui.fab.classList.remove('ic-un') }
+  function openChat() {
+    build(); open = true; ui.panel.classList.add('ic-on'); ui.fab.style.display = 'none'; paint(); setNote(note);
+    if (cur && !cur.dead) { fetchMsgs(true).then(markSeen).catch(function () { setNote(t('net')) }); ui.inp.focus() }
+    clearInterval(poll); poll = setInterval(tick, 4000);
+  }
+  function closeChat() { open = false; ui.panel.classList.remove('ic-on'); ui.fab.style.display = ''; clearInterval(poll); poll = setInterval(tick, 45000) }
+  async function sendMsg() {
+    var txt = ui.inp.value.trim(); if (!txt || !cur || cur.dead) return;
+    if (!cur.pnick) { try { await loadProfile() } catch (e) {} if (!cur.pnick) return setNote(t('cfg')) }
+    ui.sb.disabled = true;
+    try {
+      var r = await capi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { nick: cur.pnick, room: CFG.room, body: clean(txt).slice(0, 500) } });
+      ui.inp.value = ''; setNote(''); if (r && r[0]) { await fetchMsgs(false) } else await fetchMsgs(true);
+      ui.list.scrollTop = ui.list.scrollHeight; markSeen();
+    } catch (e) { setNote(/слишком|too/i.test(e.message) ? t('fast') : t('sendfail')) }
+    ui.sb.disabled = false; ui.inp.focus();
+  }
+  async function delMsg(id) { try { await capi('/rest/v1/messages?id=eq.' + id, { method: 'DELETE' }); await fetchMsgs(true) } catch (e) { setNote(t('net')) } }
+  async function report(id) { if (!confirm(t('repq'))) return; try { await capi('/rest/v1/reports', { method: 'POST', body: { message_id: id, reason: 'user' } }); setNote(t('reped')) } catch (e) { setNote(t('net')) } }
+  async function delAccount() {
+    if (!confirm(t('delq'))) return;
+    try {
+      await capi('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} });
+      var k = cur.key; sclear(k); try { rawSet.call(ls, OFF + k, '1') } catch (e) {} cur = null; status = 'off'; msgs = []; lastId = 0; dirty = false; clearTimeout(timer); timer = null;
+      paint(); setNote(t('deled'));
+    } catch (e) { setNote(t('net')) }
+  }
+  function sclear(k) { try { ls.removeItem(SK + k) } catch (e) {} }
+
+  /* ---------- запуск ---------- */
+  async function boot(force) {
+    var u = cur0(); if (!u) return;
+    if (offOf(u)) { status = 'off'; paint(); return }
+    var s = sload(u); if (!s) { status = 'none'; paint(); return }
+    cur = s; if (force) cur.dead = 0; status = 'syncing'; paint();
+    try { await token(); if (!cur.pnick) await loadProfile(); status = 'ok'; lastSync = lastSync || Date.now(); paint(); await checkRemote(); if (status === 'ok') paint(); tick() }
+    catch (e) { status = cur && cur.dead ? 'auth' : (isNet(e) ? 'net' : 'err'); paint() }
+  }
+  function init() {
+    if (!cur0()) return;                                         // экран входа — облако не нужно
+    var go = function () { build(); boot(); clearInterval(poll); poll = setInterval(tick, 45000) };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+    var lo = IG.auth.logout;
+    IG.auth.logout = function () { var done = function () { lo() }; if (dirty && cur && !cur.dead) Promise.race([push(null, 1), new Promise(function (r) { setTimeout(r, 2500) })]).then(done, done); else done() };
+    document.addEventListener('visibilitychange', function () { if (document.hidden && dirty && cur && !cur.dead) push(null, 1).catch(function () {}) });
+    window.addEventListener('pagehide', function () { if (dirty && cur && !cur.dead) push(null, 1).catch(function () {}) });
+  }
+
+  /* ---------- API для экрана входа ---------- */
+  window.IGC = {
+    cfg: CFG, clean: clean,
+    /* регистрация: сначала облако (проверка свободного ника). {ok}|{net}|{err,msg} */
+    register: function (raw, pw) { return register(raw, pw) },
+    /* вход на новом устройстве: аккаунта ещё нет локально, но он может быть в облаке */
+    loginNew: async function (raw, pw) {
+      var r = await signIn(raw, pw, false); if (!r.ok) return r;
+      try { await loadProfile() } catch (e) {} return { ok: true, nick: (cur && cur.pnick) || raw };
+    },
+    /* после успешной проверки локального пароля: подключить облако и подтянуть прогресс */
+    afterLogin: async function (key, raw, pw, legacy) {
+      if (offOf(key)) return { off: 1 };
+      var sk = legacy ? BASE : BASE + ':' + key;
+      try {
+        var s = sload(key); cur = null;
+        if (s && s.rt) { cur = s; cur.dead = 0; try { await token() } catch (e) { if (!isNet(e)) cur = null } }
+        if (!cur || cur.key !== key) { var r = await signIn(raw, pw, true); if (!r.ok) { cur = null; return r } }
+        if (!cur.pnick) { try { await loadProfile() } catch (e) {} }
+        return await pullOnLogin(sk);
+      } catch (e) { return { net: true } }
+    },
+    status: function () { return { status: status, cur: cur && { key: cur.key, uid: cur.uid, pnick: cur.pnick, admin: cur.admin } } },
+    _push: push, _fetch: fetchMsgs
+  };
+  init();
 })();
 
 </script>
