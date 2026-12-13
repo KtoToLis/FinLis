@@ -28,6 +28,42 @@ jobs:
         run: npm install
       - name: Создать Android-проект
         run: npx cap add android
+      - name: Сертификат Минцифры (иначе котировки Мосбиржи в приложении не грузятся)
+        run: |
+          RAW=android/app/src/main/res/raw
+          mkdir -p $RAW android/app/src/main/res/xml
+          # Сначала берём сертификат, который вы положили в репозиторий (russian_root_ca.crt / .pem / .cer),
+          # иначе пробуем скачать с gu-st.ru (российские сайты могут не отвечать серверам GitHub).
+          SRC=$(ls russian_root_ca.* 2>/dev/null | head -1 || true)
+          if [ -n "$SRC" ]; then cp "$SRC" /tmp/ca.in
+          else
+            curl -fsSL https://gu-st.ru/content/lkp/russian_trusted_root_ca_pem.crt -o /tmp/ca.in \
+              || curl -fsSL https://gu-st.ru/content/Other/doc/russiantrustedca.pem -o /tmp/ca.in
+          fi
+          # формат PEM или DER — приводим к PEM
+          openssl x509 -in /tmp/ca.in -out $RAW/russian_root_ca.pem 2>/dev/null \
+            || openssl x509 -inform der -in /tmp/ca.in -out $RAW/russian_root_ca.pem
+          openssl x509 -in $RAW/russian_root_ca.pem -noout -subject -enddate
+          cat > android/app/src/main/res/xml/network_security_config.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+            <base-config cleartextTrafficPermitted="false">
+              <trust-anchors>
+                <certificates src="system"/>
+                <certificates src="@raw/russian_root_ca"/>
+              </trust-anchors>
+            </base-config>
+          </network-security-config>
+          XML
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          assert '<application' in s
+          if 'networkSecurityConfig' not in s:
+              s=s.replace('<application','<application android:networkSecurityConfig="@xml/network_security_config"',1)
+          open(p,'w',encoding='utf-8').write(s)
+          print('manifest patched')
+          PY
       - name: Иконка приложения
         run: |
           pip install pillow
