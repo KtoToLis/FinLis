@@ -873,6 +873,58 @@ html body .pg4 .pt button.pen:hover,html body .pg4 .pt button.pen:focus-visible{
 
 html.norep .rpb,html.norep .rpd,html.norep .rc-badge,html.norep .rc{display:none!important}
 </style>
+
+<style id="igc-fix">
+/* ===== правки вёрстки: узкие экраны и крупный системный шрифт (APK) ===== */
+.hd h2 .fvl{display:inline-block;white-space:nowrap;margin:6px 0 0 6px}
+#igw .igc{overflow-x:hidden;max-width:100%}
+#igw .igc .btn,#igw .igc .pr2,.bkr button{padding-left:10px;padding-right:10px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;font-size:16px;min-width:0}
+#igw .bkr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#igw .row{gap:10px}#igw .row b{text-align:right}
+#igw h3,#igw h4,#igw small{overflow-wrap:anywhere}
+/* антистресс: верхняя панель с котировками */
+html.anti #TK .dn,html.anti #TK [class~="dn"],html.anti #TK .tkp .dn{color:var(--vio,#b98cff)!important}
+/* ===== демо без регистрации: только портфели и биржа ===== */
+html.demo.demo #L .tl>button[data-a=nf],html.demo.demo button.ib[data-a=nf],html.demo [data-a=prop],html.demo [data-a=feed],html.demo [data-a=mgmt],html.demo [data-a=city],html.demo [data-a=nf],
+html.demo [data-a=prof],html.demo [data-a=credit],html.demo [data-a=course],html.demo [data-a=cal],html.demo [data-a=ach],
+html.demo [data-a=bp],html.demo [data-a=lvl],html.demo [data-a=evs],html.demo .tot.gc,html.demo .me{display:none!important}
+/* лента: «моя активность» */
+.igc-act{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.igc-act>div{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.12)}
+.igc-act small{margin-left:auto;opacity:.6;white-space:nowrap}
+</style>
+<script id="igc-upd">
+/* проверка новой версии APK: в приложении есть build.json (кладёт сборка), на сайте его нет — тогда ничего не делаем */
+(function(){
+ var REL='https://api.github.com/repos/ktotolis/FinLis/releases/tags/apk-latest',APK='https://github.com/ktotolis/FinLis/releases/download/apk-latest/FinLis.apk';
+ var en=function(){try{return LG==='en'}catch(e){return false}};
+ function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+ function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+ function banner(n){
+  if(document.documentElement.classList.contains('ig-lock')){setTimeout(function(){banner(n)},1500);return}   /* на экране входа всё скрыто: ждём входа */
+  if(document.getElementById('igc-upd-b'))return;
+  var d=document.createElement('div');d.id='igc-upd-b';d.setAttribute('role','status');
+  d.style.cssText='visibility:visible;position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;background:#111;color:#fff;border:2px solid #f90;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:15px/1.3 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+  var t=document.createElement('span');t.style.flex='1 1 180px';t.textContent=en()?'A new app version is available (build '+n+').':'Вышла новая версия приложения (сборка '+n+').';
+  var a=document.createElement('a');a.href=APK;a.target='_blank';a.rel='noopener';a.textContent=en()?'Download':'Скачать';a.style.cssText='background:#f90;color:#000;font-weight:700;border-radius:10px;padding:10px 14px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center';
+  var x=document.createElement('button');x.type='button';x.textContent=en()?'Later':'Позже';x.style.cssText='background:none;border:1px solid #888;color:#fff;border-radius:10px;padding:10px 12px;min-height:40px;font:inherit';
+  x.onclick=function(){put('ig-upd-skip',String(n));d.remove()};
+  d.appendChild(t);d.appendChild(a);d.appendChild(x);document.body.appendChild(d);
+ }
+ async function check(){
+  try{
+   if(location.protocol==='file:'||Date.now()-(+get('ig-upd-at')||0)<6*36e5)return;
+   var r=await fetch('build.json',{cache:'no-store'});if(!r.ok)return;
+   var me=+(await r.json()).build;if(!(me>0))return;
+   put('ig-upd-at',String(Date.now()));
+   var g=await fetch(REL,{cache:'no-store'});if(!g.ok)return;
+   var j=await g.json(),m=/build\s+(\d+)/i.exec(String(j.body||'')),n=m?+m[1]:0;
+   if(n>me&&String(n)!==get('ig-upd-skip'))banner(n);
+  }catch(e){}
+ }
+ setTimeout(check,6000);
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinLis"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head>
 <body>
 <script>/* Псевдо-3D «Имущество»: спрайты 36 кадров вшиты ниже (data:image/webp) */
@@ -1499,6 +1551,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   /* демо без регистрации: ?guest=1 — отдельное «гостевое» сохранение, без облака и чата */
   const GUESTID = '~guest';
   try { if (/[?&]guest=1(&|$)/.test(location.search)) { ss.setItem('ig-user', GUESTID); ss.setItem('ig-auth', '1') } } catch (e) {}
+  try { if (ss.getItem('ig-user') === GUESTID && ss.getItem('ig-auth') === '1') { window.IG_DEMO = true; document.documentElement.classList.add('demo'); const ak = 'sim-age-v1:' + GUESTID; if (!localStorage.getItem(ak)) localStorage.setItem(ak, JSON.stringify({ adult: true, bd: null, age: null, at: Date.now() })) } } catch (e) {}   /* демо: взрослый режим, без лимитов пополнения */
   const authed = () => { try { const u = user(); return !!u && ss.getItem('ig-auth') === '1' && (u === GUESTID || !!accts()[u]) } catch (e) { return false } };
 
   /* форматирование длительностей для подписей «N с» → сутки */
@@ -1672,7 +1725,31 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     cfg: ['Ошибка облака', 'Cloud error'], confirm: ['Облако требует подтверждения почты: отключите Confirm email в Supabase.', 'Cloud requires email confirmation: turn off Confirm email in Supabase.'],
     demo: ['🧪 Демо без регистрации', '🧪 Demo without sign-up'], signup: ['Зарегистрироваться', 'Sign up'],
     connecting: ['☁ Подключаем облако…', '☁ Connecting the cloud…'], link: ['ссылка', 'link'],
-    rules: ['Не публикуйте личные данные: имя, телефон, адрес.', 'Do not share personal data: name, phone, address.']
+    rules: ['Не публикуйте личные данные: имя, телефон, адрес.', 'Do not share personal data: name, phone, address.'],
+    tchat: ['Чат', 'Chat'], tfr: ['Друзья', 'Friends'], tcl: ['Клубы', 'Clubs'],
+    srch: ['Найти игрока по нику', 'Find a player by nickname'], find: ['Найти', 'Find'], nores: ['Никого не нашли', 'Nobody found'],
+    reqs: ['Запросы в друзья', 'Friend requests'], frs: ['Друзья', 'Friends'], outs: ['Отправленные запросы', 'Sent requests'],
+    nofr: ['Пока нет друзей. Найдите игрока по нику или нажмите на ник в чате.', 'No friends yet. Find a player by nickname or tap a name in the chat.'],
+    accept: ['Принять', 'Accept'], decline: ['Отклонить', 'Decline'], cancel: ['Отменить', 'Cancel'],
+    addfr: ['➕ В друзья', '➕ Add friend'], sent: ['Запрос отправлен', 'Request sent'], isfr: ['✓ В друзьях', '✓ Friends'], rmfr: ['Убрать из друзей', 'Remove friend'],
+    wantsfr: ['Хочет дружить', 'Wants to be friends'], you: ['Это вы', 'This is you'],
+    prof: ['Профиль', 'Profile'], lvlL: ['Уровень', 'Level'], ptsL: ['очков', 'points'], achL: ['достижений', 'achievements'],
+    since: ['В игре с', 'Playing since'], nobio: ['Игрок пока ничего не написал о себе.', 'This player has not written anything yet.'], clubL: ['Клуб', 'Club'], noclub: ['Не состоит в клубе', 'Not in a club'],
+    close: ['Закрыть', 'Close'], notfound: ['Игрок не найден', 'Player not found'],
+    newclub: ['Создать клуб', 'Create a club'], cname: ['Название (3–24 знака)', 'Name (3–24 chars)'], ctag: ['Тег (2–5 знаков)', 'Tag (2–5 chars)'], cdesc: ['Описание (до 200 знаков)', 'Description (up to 200 chars)'],
+    create: ['Создать', 'Create'], join: ['Вступить', 'Join'], leave: ['Выйти из клуба', 'Leave the club'], disband: ['Распустить клуб', 'Disband the club'],
+    members: ['Участники', 'Members'], cchat: ['Чат клуба', 'Club chat'], ownerL: ['владелец', 'owner'], kick: ['Исключить', 'Remove'],
+    noclubs: ['Клубов пока нет. Создайте первый.', 'No clubs yet. Create the first one.'], clubs: ['Клубы игроков', 'Player clubs'],
+    leaveq: ['Выйти из клуба?', 'Leave the club?'], disbq: ['Распустить клуб? Участники будут исключены, чат клуба пропадёт.', 'Disband the club? Members will be removed, the club chat will be gone.'], kickq: ['Исключить участника?', 'Remove this member?'],
+    rmfrq: ['Убрать игрока из друзей?', 'Remove this player from friends?'],
+    inclub: ['Вы уже в клубе', 'You are already in a club'], mcount: ['уч.', 'members'],
+    fph: ['Что нового? (до 500 знаков)', 'What is new? (up to 500 chars)'], fpost: ['Опубликовать', 'Post'], fall: ['Все', 'Everyone'], fffr: ['Друзья', 'Friends'], fmine: ['Мои', 'Mine'],
+    nofeed: ['Записей пока нет. Напишите первую.', 'No posts yet. Write the first one.'], nofeedfr: ['У друзей пока нет записей.', 'Your friends have no posts yet.'],
+    feedoff: ['Лента работает онлайн: войдите в аккаунт с облаком, чтобы читать и писать.', 'The feed works online: sign in with the cloud to read and post.'],
+    postq: ['Удалить запись?', 'Delete this post?'], like: ['Нравится', 'Like'],
+    bur: ['Нора', 'Burrow'], burq: ['Как думаете, бумага взлетит?', 'Do you think this asset will take off?'], vup: ['🚀 Взлетит', '🚀 Will rise'], vdn: ['📉 Не взлетит', '📉 Will not'],
+    vnote: ['Голоса за последние 7 дней. Это мнение игроков, а не рекомендация.', 'Votes from the last 7 days. This is players’ opinion, not advice.'], votes: ['голосов', 'votes'], achat: ['Чат по бумаге', 'Asset chat'],
+    burnone: ['Войдите в аккаунт с интернетом, чтобы голосовать и писать в Норе.', 'Sign in online to vote and chat in the Burrow.'],
   };
   var t = function (k) { var o = TX[k]; return o ? o[enL() ? 1 : 0] : k };
 
@@ -1814,134 +1891,531 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     return s.replace(BAD, function (m, p1) { return p1 + new Array(m.length - p1.length + 1).join('*') });
   }
 
+
   /* ---------- интерфейс ---------- */
-  var ui = null, msgs = [], lastId = 0, open = false, poll = null, pollN = 0, unread = false;
+  var ui = null, open = false, poll = null, unread = false, reqDot = false, tab = 'chat', note = '', viewKey = '';
+  var cur0 = function () { return window.IG && IG.auth && IG.auth.user };
+  var live = function () { return !!(cur && !cur.dead && status !== 'off') };
   var el = function (tag, a, kids) { var e = document.createElement(tag); if (a) for (var k in a) { if (k === 'text') e.textContent = a[k]; else e.setAttribute(k, a[k]) } (kids || []).forEach(function (c) { e.appendChild(c) }); return e };
   var hhmm = function (iso) { try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) } catch (e) { return '' } };
+  var dmy = function (iso) { try { return new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' }) } catch (e) { return '' } };
+  var uid_ok = function (s) { return /^[0-9a-f-]{36}$/i.test(String(s)) };
+  function errText(e, dflt) {
+    if (isNet(e)) return t('net');
+    var m = (e && e.message) || '';
+    if (/слишком|too|rate/i.test(m)) return t('fast');
+    return /[а-яё]/i.test(m) ? m : t(dflt || 'cfg');
+  }
   function statusText() {
     if (status === 'ok') return t('okat') + hhmm(lastSync || Date.now());
     if (status === 'syncing') return t('syncing');
     return t(status);
   }
   function css() {
-    var s = el('style'); s.textContent =
+    if (document.getElementById('igc-css')) return;
+    var s = el('style', { id: 'igc-css' }); s.textContent =
       '#igc-fab{position:fixed;right:14px;bottom:14px;z-index:15;width:48px;height:48px;border-radius:50%;border:0;background:var(--or,#f90);color:#000;font-size:22px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}' +
       '#igc-fab .ic-d{position:absolute;top:5px;right:5px;width:12px;height:12px;border-radius:50%;background:#e53935;border:2px solid #fff;display:none}#igc-fab.ic-un .ic-d{display:block}' +
       'html.mob #igc-fab{bottom:calc(68px + env(safe-area-inset-bottom,0px));right:10px;width:44px;height:44px}html.ig-lock #igc-fab,html.kb #igc-fab{display:none}' +
-      '#igc-p{position:fixed;z-index:50;right:14px;bottom:14px;width:380px;max-width:calc(100vw - 20px);height:540px;max-height:calc(100% - 28px);background:var(--cd,#fff);color:var(--ink,#222);border:1px solid var(--ln,#ddd);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#igc-p.ic-on{display:flex}' +
+      '#igc-p{position:fixed;z-index:50;right:14px;bottom:14px;width:380px;max-width:calc(100vw - 20px);height:560px;max-height:calc(100% - 28px);background:var(--cd,#fff);color:var(--ink,#222);border:1px solid var(--ln,#ddd);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#igc-p.ic-on{display:flex}' +
       'html.mob #igc-p{inset:0;width:auto;height:auto;max-width:none;max-height:none;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}' +
-      '#igc-p .ic-h{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--ln,#ddd);font-size:16px}#igc-p .ic-h b{flex:1}' +
-      '#igc-p button{font:inherit;cursor:pointer}#igc-p .ic-ib{background:none;border:0;color:inherit;font-size:18px;min-width:40px;min-height:40px;border-radius:10px}#igc-p .ic-ib:hover{background:rgba(127,127,127,.15)}' +
+      '.ic{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink,#222)}.ic *{box-sizing:border-box}' +
+      '.ic button{font:inherit;cursor:pointer}.ic input,.ic textarea{font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln,#ccc);background:var(--mb,#fff);color:inherit;min-width:0;width:auto;margin:0}.ic textarea{width:100%;resize:vertical;min-height:64px}' +
+      '#igc-p .ic-h{display:flex;align-items:center;gap:6px;padding:10px 12px 6px;font-size:16px}#igc-p .ic-h b{flex:1}' +
+      '.ic .ic-ib{background:none;border:0;color:inherit;font-size:18px;min-width:40px;min-height:40px;border-radius:10px;padding:0}.ic .ic-ib:hover{background:rgba(127,127,127,.15)}' +
+      '.ic .ic-tabs{display:flex;gap:4px;padding:0 10px 8px;border-bottom:1px solid var(--ln,#ddd)}.ic .ic-tab{flex:1;background:none;border:1px solid transparent;color:inherit;border-radius:10px;padding:8px 4px;font-size:14px;min-height:40px;white-space:nowrap;margin:0}.ic .ic-tab.ic-act{background:rgba(255,153,0,.22);border-color:var(--or,#f90);font-weight:700}' +
       '#igc-p .ic-cs{padding:10px 12px;border-bottom:1px solid var(--ln,#ddd);font-size:13px;display:none;gap:8px;flex-direction:column;background:rgba(127,127,127,.08)}#igc-p .ic-cs.ic-on{display:flex}' +
-      '#igc-p .ic-bt{background:var(--or,#f90);color:#000;border:0;border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px}#igc-p .ic-bt.ic-g{background:none;color:inherit;border:1px solid var(--ln,#ccc);font-weight:400}#igc-p .ic-bt.ic-r{background:#d32f2f;color:#fff}' +
+      '.ic .ic-bt{background:var(--or,#f90);color:#000;border:0;border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px;margin:0;width:auto}.ic .ic-bt.ic-g{background:none;color:inherit;border:1px solid var(--ln,#ccc);font-weight:400}.ic .ic-bt.ic-r{background:#d32f2f;color:#fff}.ic .ic-bt.ic-s{min-height:34px;padding:5px 10px;font-size:13px}.ic .ic-bt:disabled{opacity:.5}' +
       '#igc-p .ic-nb{padding:8px 12px;background:rgba(255,153,0,.18);display:none;gap:8px;align-items:center;font-size:13px}#igc-p .ic-nb.ic-on{display:flex}#igc-p .ic-nb span{flex:1}' +
-      '#igc-p .ic-l{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}' +
-      '#igc-p .ic-m{padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.12);align-self:flex-start;max-width:92%;word-break:break-word}#igc-p .ic-m.ic-me{align-self:flex-end;background:rgba(255,153,0,.25)}' +
-      '#igc-p .ic-m small{opacity:.6;margin-left:6px}#igc-p .ic-m .ic-a{display:inline-block;margin-left:6px;opacity:.55;background:none;border:0;color:inherit;padding:0 4px;font-size:13px;min-height:24px}#igc-p .ic-m .ic-a:hover{opacity:1}' +
-      '#igc-p .ic-e{margin:auto;opacity:.6;text-align:center;padding:20px}#igc-p .ic-rl{padding:0 12px 6px;font-size:11px;opacity:.55}' +
-      '#igc-p form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--ln,#ddd)}#igc-p input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1px solid var(--ln,#ccc);background:var(--mb,#fff);color:inherit}' +
-      '#igc-p .ic-st{padding:2px 12px 8px;font-size:12px;opacity:.7;min-height:18px}' +
+      '#igc-p .ic-body{flex:1;min-height:0;display:flex;flex-direction:column}' +
+      '.ic .ic-chat{flex:1;min-height:0;display:flex;flex-direction:column}' +
+      '.ic .ic-l{flex:1;min-height:80px;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}' +
+      '.ic .ic-m{padding:6px 10px;border-radius:12px;background:rgba(127,127,127,.14);align-self:flex-start;max-width:92%;word-break:break-word;text-align:left}.ic .ic-m.ic-me{align-self:flex-end;background:rgba(255,153,0,.28)}' +
+      '.ic .ic-m small{opacity:.6;margin-left:6px;font-size:11px}.ic .ic-m .ic-a{display:inline-block;margin-left:6px;opacity:.55;background:none;border:0;color:inherit;padding:0 4px;font-size:13px;min-height:24px;width:auto}.ic .ic-m .ic-a:hover{opacity:1}' +
+      '.ic .ic-nk{background:none;border:0;padding:0;color:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;min-height:0;width:auto;margin:0}' +
+      '.ic .ic-e{margin:auto;opacity:.65;text-align:center;padding:20px}#igc-p .ic-rl{padding:0 12px 4px;font-size:11px;opacity:.55}' +
+      '.ic .ic-chat form{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--ln,#ddd);margin:0}.ic .ic-chat form input{flex:1}' +
+      '.ic .ic-st{padding:2px 12px 6px;font-size:12px;opacity:.75;min-height:16px}' +
+      '.ic .ic-v{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}.ic .ic-v h4{margin:8px 0 2px;font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.04em}' +
+      '.ic .ic-sf{display:flex;gap:8px;margin:0}.ic .ic-sf input{flex:1}' +
+      '.ic .ic-ls{display:flex;flex-direction:column;gap:6px}.ic .ic-p{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.12)}.ic .ic-p .ic-pi{flex:1;min-width:0;display:flex;flex-direction:column}.ic .ic-p small{opacity:.65;font-size:12px}.ic .ic-p .ic-ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}' +
+      '.ic .ic-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:rgba(255,153,0,.3);flex:none;font-weight:700}.ic .ic-av img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.ic .ic-card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.12)}.ic .ic-card b{font-size:16px}.ic .ic-tag{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,153,0,.35);font-size:12px;font-weight:700;margin-right:4px}' +
+      '.ic .ic-fm{display:flex;flex-direction:column;gap:8px}.ic .ic-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
+      '#igc-modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}' +
+      '#igc-modal .ic-mc{position:relative;width:min(420px,100%);max-height:100%;overflow:auto;background:var(--cd,#fff);color:var(--ink,#222);border:1px solid var(--ln,#ddd);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}' +
+      '#igc-modal .ic-x{position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;font-size:18px;min-width:40px;min-height:40px;border-radius:10px;padding:0}' +
+      '#igc-modal .ic-in{display:flex;flex-direction:column;gap:10px;padding-top:6px}#igc-modal .ic-head{display:flex;gap:12px;align-items:center;padding-right:30px}' +
+      '#igc-toast{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;max-width:calc(100vw - 24px);bottom:90px;z-index:80;background:#000;color:#fff;padding:9px 16px;border-radius:99px;font:14px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4)}' +
+      /* лента */
+      '.ic-feed{display:flex;flex-direction:column;gap:12px;margin-top:10px}.ic-feed .ic-ft{display:flex;gap:8px;flex-wrap:wrap}.ic-feed .ic-pst{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:rgba(127,127,127,.12)}' +
+      '.ic-feed .ic-ph{display:flex;align-items:center;gap:8px}.ic-feed .ic-ph small{opacity:.6;margin-left:auto;font-size:12px}.ic-feed .ic-pb{white-space:pre-wrap;word-break:break-word}.ic-feed .ic-pa{display:flex;gap:8px;align-items:center}' +
+      '.ic-feed .ic-lk{background:none;border:1px solid var(--ln,#ccc);color:inherit;border-radius:99px;padding:4px 12px;min-height:34px}.ic-feed .ic-lk.ic-on{background:rgba(255,153,0,.28);border-color:var(--or,#f90)}' +
+      /* нора */
+      '.ic-bur{display:flex;flex-direction:column;gap:12px;text-align:left}.ic-bur h3{margin:0}.ic-vote{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;background:rgba(127,127,127,.12)}' +
+      '.ic-vb{display:flex;height:14px;border-radius:99px;overflow:hidden;background:rgba(127,127,127,.3)}.ic-vb i{display:block;height:100%;transition:width .4s}.ic-vb .ic-u{background:#2fb86b}.ic-vb .ic-dn{background:#b98cff}' +
+      '.ic-vc{display:flex;justify-content:space-between;font-size:13px}.ic-bur .ic-chat{border:1px solid var(--ln,#ccc);border-radius:14px;overflow:hidden}.ic-bur .ic-l{height:260px;flex:none}' +
+      '.ic-vote .ic-bt.ic-pick{outline:3px solid var(--or,#f90)}' +
       '#igc-guest{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:14px;z-index:15;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:6px 8px 6px 14px;border-radius:99px;background:#000;color:#fff;font:13px/1.3 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.4)}' +
       '#igc-guest button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:99px;background:var(--or,#f90);color:#000;padding:8px 14px;min-height:36px;white-space:nowrap}' +
       'html.mob #igc-guest{bottom:calc(66px + env(safe-area-inset-bottom,0px))}html.ig-lock #igc-guest,html.kb #igc-guest{display:none}';
     document.head.appendChild(s);
   }
+  function btn(txt, cls, fn) { var b = el('button', { type: 'button', class: 'ic-bt ' + (cls ? cls.split(' ').map(function (c) { return 'ic-' + c }).join(' ') : ''), text: txt }); if (fn) b.onclick = fn; return b }
+  var toastT = null;
+  function toast(s) {
+    var o = document.getElementById('igc-toast'); if (o) o.remove(); var x = el('div', { id: 'igc-toast', role: 'status', text: s }); document.body.appendChild(x);
+    clearTimeout(toastT); toastT = setTimeout(function () { x.remove() }, 3200);
+  }
+  function modal() {
+    var old = document.getElementById('igc-modal'); if (old) old.remove();
+    var inner = el('div', { class: 'ic-in' }), x = el('button', { type: 'button', class: 'ic-x', text: '✕', 'aria-label': t('close') });
+    var box = el('div', { class: 'ic-mc', role: 'dialog', 'aria-modal': 'true' }, [x, inner]), ov = el('div', { id: 'igc-modal', class: 'ic' }, [box]);
+    var done = function () { ov.remove(); document.removeEventListener('keydown', esc) };
+    var esc = function (e) { if (e.key === 'Escape') done() };
+    x.onclick = done; ov.onclick = function (e) { if (e.target === ov) done() }; document.addEventListener('keydown', esc);
+    document.body.appendChild(ov); inner.close = done; return inner;
+  }
+  function avEl(av, nick, sz) {
+    sz = sz || 36; var s = el('span', { class: 'ic-av', style: 'width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * .5) + 'px' }); av = String(av || '');
+    if (av.indexOf('m:') === 0 && window.IGB && IGB.av) { var d = IGB.av(av.slice(2)); if (d) { s.appendChild(el('img', { alt: '', src: 'data:image/webp;base64,' + d })); return s } }
+    if (av.indexOf('e:') === 0 && av.length > 2) { s.textContent = av.slice(2, 8); return s }
+    s.textContent = String(nick || '?').charAt(0).toUpperCase(); return s;
+  }
+
+  /* ---------- публичный профиль: уровень, очки, «о себе», аватар ---------- */
+  var lastPP = '';
+  async function pushProfile(force) {
+    if (!live() || !window.IGB) return; var m = IGB.me(); if (!m) return;
+    var body = { p_bio: clean(m.bio || ''), p_av: String(m.av || ''), p_lvl: String(m.lvl || ''), p_li: m.li | 0, p_pts: m.pts | 0, p_ach: m.ach | 0 };
+    var sig = JSON.stringify(body); if (!force && sig === lastPP) return;
+    await capi('/rest/v1/rpc/set_my_profile', { method: 'POST', body: body }); lastPP = sig;
+  }
+
+  /* ---------- чат (одна фабрика на все комнаты: общий, клуб, нора по бумаге) ---------- */
+  var chats = {};
+  function getChat(room) { return chats[room] || (chats[room] = makeChat(room)) }
+  function makeChat(room) {
+    var c = { room: room, msgs: [], lastId: 0, draft: '', focus: false, root: null, list: null, inp: null, sb: null, st: null, timer: null, n: 0, global: room === CFG.room };
+    c.build = function () {
+      if (c.root) return c.root;
+      c.list = el('div', { class: 'ic-l', role: 'log', 'aria-live': 'polite' }); c.st = el('div', { class: 'ic-st' });
+      c.inp = el('input', { type: 'text', maxlength: '500', autocomplete: 'off', enterkeyhint: 'send', placeholder: t('ph'), 'aria-label': t('ph') });
+      c.sb = el('button', { type: 'submit', class: 'ic-bt', text: '➤', 'aria-label': t('send') });
+      var form = el('form', null, [c.inp, c.sb]); c.root = el('div', { class: 'ic-chat' }, [c.list, c.st, form]);
+      form.onsubmit = function (e) { e.preventDefault(); c.send() };
+      c.inp.oninput = function () { c.draft = c.inp.value }; c.inp.onfocus = function () { c.focus = true };
+      c.inp.onblur = function () { if (document.body.contains(c.inp)) c.focus = false };
+      c.inp.value = c.draft; c.render(true); return c.root;
+    };
+    c.say = function (s) { if (c.st) c.st.textContent = s || '' };
+    c.msgEl = function (m) {
+      var mine = cur && m.user_id === cur.uid, d = el('div', { class: 'ic-m' + (mine ? ' ic-me' : ''), 'data-id': m.id });
+      var nk = el('button', { type: 'button', class: 'ic-nk', text: m.nick, title: t('prof') }); nk.onclick = function () { openProfile(m.user_id, m.nick) };
+      d.appendChild(nk); d.appendChild(el('small', { text: hhmm(m.created_at) })); d.appendChild(el('br')); d.appendChild(document.createTextNode(clean(m.body)));
+      if (mine || (cur && cur.admin)) { var x = el('button', { type: 'button', class: 'ic-a', text: '🗑', title: t('rm'), 'aria-label': t('rm') }); x.onclick = function () { c.del(m.id) }; d.appendChild(x) }
+      if (!mine) { var r = el('button', { type: 'button', class: 'ic-a', text: '⚑', title: t('rep'), 'aria-label': t('rep') }); r.onclick = function () { c.report(m.id) }; d.appendChild(r) }
+      return d;
+    };
+    c.render = function (stick) {
+      if (!c.list) return; var near = c.list.scrollHeight - c.list.scrollTop - c.list.clientHeight < 80; c.list.textContent = '';
+      if (!c.msgs.length) c.list.appendChild(el('div', { class: 'ic-e', text: t('empty') }));
+      c.msgs.forEach(function (m) { c.list.appendChild(c.msgEl(m)) });
+      if (stick || near) c.list.scrollTop = c.list.scrollHeight;
+    };
+    c.fetch = async function (full) {
+      if (!live()) return; var q = '/rest/v1/messages?select=id,user_id,nick,body,created_at&room=eq.' + encodeURIComponent(room);
+      if (full || !c.lastId) { var rows = await capi(q + '&order=id.desc&limit=50'); rows.reverse(); c.msgs = rows; c.lastId = rows.length ? rows[rows.length - 1].id : 0; c.render(true); return }
+      var nw = await capi(q + '&id=gt.' + c.lastId + '&order=id.asc&limit=100');
+      if (nw && nw.length) {
+        var had = !!c.msgs.length; c.msgs = c.msgs.concat(nw).slice(-200); c.lastId = nw[nw.length - 1].id;
+        if (c.list && document.body.contains(c.list)) { if (!had) c.render(true); else { var near = c.list.scrollHeight - c.list.scrollTop - c.list.clientHeight < 80; nw.forEach(function (m) { c.list.appendChild(c.msgEl(m)) }); if (near) c.list.scrollTop = c.list.scrollHeight } }
+      }
+    };
+    c.send = async function () {
+      var txt = c.inp.value.trim(); if (!txt || !live()) return;
+      if (!cur.pnick) { try { await loadProfile() } catch (e) {} if (!cur.pnick) return c.say(t('cfg')) }
+      c.sb.disabled = true;
+      try {
+        var r = await capi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { nick: cur.pnick, room: room, body: clean(txt).slice(0, 500) } });
+        c.inp.value = ''; c.draft = ''; c.say(''); await c.fetch(!(r && r[0])); c.list.scrollTop = c.list.scrollHeight; if (c.global) markSeen();
+      } catch (e) { c.say(errText(e, 'sendfail') === t('cfg') ? t('sendfail') : errText(e, 'sendfail')) }
+      c.sb.disabled = false; c.inp.focus();
+    };
+    c.del = async function (id) { try { await capi('/rest/v1/messages?id=eq.' + id, { method: 'DELETE' }); await c.fetch(true) } catch (e) { c.say(t('net')) } };
+    c.report = async function (id) { if (!confirm(t('repq'))) return; try { await capi('/rest/v1/reports', { method: 'POST', body: { message_id: id, reason: 'user' } }); c.say(t('reped')) } catch (e) { c.say(t('net')) } };
+    c.start = function (ms) {
+      clearInterval(c.timer); c.timer = setInterval(c.tick, ms || 4000);
+      c.fetch(true).then(function () { if (c.global) markSeen(); if (c.focus && c.inp && document.body.contains(c.inp)) c.inp.focus() }).catch(function () { c.say(t('net')) });
+    };
+    c.stop = function () { clearInterval(c.timer); c.timer = null };
+    c.tick = function () {
+      if (document.hidden || !live()) return;
+      if (!c.root || !document.body.contains(c.root)) { c.stop(); return }
+      c.n++; c.fetch(c.n % 15 === 0).then(function () { if (c.global) markSeen() }).catch(function () {});
+    };
+    return c;
+  }
+  function markSeen() { var g = chats[CFG.room]; if (g && g.lastId) try { rawSet.call(ls, SEEN, String(g.lastId)) } catch (e) {} unread = false; if (ui) ui.fab.classList.toggle('ic-un', reqDot) }
+
+  /* ---------- друзья ---------- */
+  var fr = { ts: 0, friends: [], inc: [], out: [] }, onFr = null;
+  async function loadFriends(force) {
+    if (!live()) return fr; if (!force && Date.now() - fr.ts < 8000) return fr;
+    var rows = await capi('/rest/v1/friends?select=a,b,status&limit=300') || [], ids = {};
+    rows.forEach(function (r) { ids[r.a === cur.uid ? r.b : r.a] = 1 });
+    var list = Object.keys(ids).filter(uid_ok), pr = {};
+    if (list.length) (await capi('/rest/v1/profiles?select=id,nick,av,lvl,li&id=in.(' + list.join(',') + ')') || []).forEach(function (p) { pr[p.id] = p });
+    var n = { ts: Date.now(), friends: [], inc: [], out: [] };
+    rows.forEach(function (r) {
+      var other = r.a === cur.uid ? r.b : r.a, p = pr[other] || { id: other, nick: '?' };
+      if (r.status === 'accepted') n.friends.push(p); else if (r.b === cur.uid) n.inc.push(p); else n.out.push(p);
+    });
+    fr = n; return fr;
+  }
+  function relOf(uid) {
+    var has = function (a) { return a.some(function (p) { return p.id === uid }) };
+    return has(fr.friends) ? 'friend' : has(fr.inc) ? 'incoming' : has(fr.out) ? 'outgoing' : 'none';
+  }
+  async function frDo(kind, uid) {
+    if (!live() || !uid_ok(uid)) return;
+    try {
+      if (kind === 'add') await capi('/rest/v1/friends', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { a: cur.uid, b: uid } });
+      else if (kind === 'accept') await capi('/rest/v1/friends?a=eq.' + uid + '&b=eq.' + cur.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { status: 'accepted' } });
+      else await capi('/rest/v1/friends?or=(and(a.eq.' + uid + ',b.eq.' + cur.uid + '),and(a.eq.' + cur.uid + ',b.eq.' + uid + '))', { method: 'DELETE' });
+    } catch (e) { if (!(e.status === 409)) toast(errText(e)) }
+    try { await loadFriends(true) } catch (e) {}
+    if (onFr) onFr();
+  }
+  function personRow(p, extra) {
+    var nk = el('button', { type: 'button', class: 'ic-nk', text: p.nick }); nk.onclick = function () { openProfile(p.id, p.nick) };
+    var sub = [p.lvl, p.role === 'owner' ? t('ownerL') : ''].filter(Boolean).join(' · ');
+    var row = el('div', { class: 'ic-p' }, [avEl(p.av, p.nick, 36), el('div', { class: 'ic-pi' }, [nk, el('small', { text: sub })])]);
+    if (extra && extra.length) row.appendChild(el('div', { class: 'ic-ac' }, extra)); return row;
+  }
+  function friendsView(host) {
+    var v = el('div', { class: 'ic-v' }), inp = el('input', { type: 'text', maxlength: '20', placeholder: t('srch'), 'aria-label': t('srch') });
+    var go = el('button', { type: 'submit', class: 'ic-bt', text: t('find') }), sf = el('form', { class: 'ic-sf' }, [inp, go]), res = el('div', { class: 'ic-ls' }), lists = el('div', { class: 'ic-ls' });
+    v.appendChild(sf); v.appendChild(res); v.appendChild(lists); host.appendChild(v);
+    sf.onsubmit = async function (e) {
+      e.preventDefault(); var q = inp.value.trim().replace(/[*%,()\\]/g, ''); if (q.length < 2) return; res.textContent = '…';
+      try {
+        var rows = await capi('/rest/v1/profiles?select=id,nick,av,lvl&nick=ilike.' + encodeURIComponent(q + '*') + '&limit=10'); res.textContent = '';
+        if (!rows || !rows.length) res.appendChild(el('div', { class: 'ic-e', text: t('nores') }));
+        (rows || []).forEach(function (p) { res.appendChild(personRow(p)) });
+      } catch (er) { res.textContent = errText(er) }
+    };
+    async function paintLists() {
+      try { await loadFriends(true) } catch (e) { lists.textContent = errText(e); return }
+      lists.textContent = '';
+      var sec = function (title, arr, acts) { if (!arr.length) return; lists.appendChild(el('h4', { text: title + ' (' + arr.length + ')' })); arr.forEach(function (p) { lists.appendChild(personRow(p, acts(p))) }) };
+      sec(t('reqs'), fr.inc, function (p) { return [btn(t('accept'), 's', function () { frDo('accept', p.id) }), btn(t('decline'), 'g s', function () { frDo('del', p.id) })] });
+      sec(t('frs'), fr.friends, function (p) { return [btn('✕', 'g s', function () { if (confirm(t('rmfrq'))) frDo('del', p.id) })] });
+      sec(t('outs'), fr.out, function (p) { return [btn(t('cancel'), 'g s', function () { frDo('del', p.id) })] });
+      if (!fr.friends.length && !fr.inc.length && !fr.out.length) lists.appendChild(el('div', { class: 'ic-e', text: t('nofr') }));
+      reqDot = !!fr.inc.length; if (ui) ui.fab.classList.toggle('ic-un', unread || reqDot);
+    }
+    onFr = paintLists; paintLists();
+  }
+
+  /* ---------- профиль игрока (окно) ---------- */
+  async function openProfile(uid, nick) {
+    if (!live() || !uid_ok(uid)) return; var box = modal(); box.appendChild(el('div', { class: 'ic-e', text: '…' }));
+    try {
+      var rows = await capi('/rest/v1/profiles?select=id,nick,bio,av,lvl,li,pts,ach,created_at&id=eq.' + uid), p = rows && rows[0];
+      if (!p) { box.textContent = t('notfound'); return }
+      var cm = await capi('/rest/v1/club_members?select=role,clubs(id,name,tag)&user_id=eq.' + uid), club = cm && cm[0] && cm[0].clubs;
+      var self = p.id === cur.uid; if (!self) await loadFriends(true);
+      box.textContent = '';
+      var nm = el('div', null, [el('b', { text: p.nick })]); if (club) { nm.insertBefore(el('span', { class: 'ic-tag', text: club.tag }), nm.firstChild) }
+      var sub = [p.lvl ? t('lvlL') + ': ' + p.lvl : '', (p.pts | 0) + ' ' + t('ptsL'), (p.ach | 0) + ' ' + t('achL')].filter(Boolean).join(' · ');
+      box.appendChild(el('div', { class: 'ic-head' }, [avEl(p.av, p.nick, 64), el('div', null, [nm, el('small', { text: sub })])]));
+      box.appendChild(el('div', { class: 'ic-card', text: clean(p.bio || '') || t('nobio'), style: p.bio ? '' : 'opacity:.6' }));
+      var cl = el('div', { class: 'ic-row' }); cl.appendChild(el('span', { text: t('clubL') + ': ' }));
+      if (club) { var cb = el('button', { type: 'button', class: 'ic-nk', text: club.name }); cb.onclick = function () { openClub(club.id) }; cl.appendChild(cb) } else cl.appendChild(el('span', { text: t('noclub'), style: 'opacity:.6' }));
+      box.appendChild(cl); box.appendChild(el('small', { text: t('since') + ' ' + dmy(p.created_at), style: 'opacity:.6' }));
+      var acts = el('div', { class: 'ic-row' }); box.appendChild(acts);
+      var paintActs = function () {
+        acts.textContent = ''; if (self) { acts.appendChild(el('span', { text: t('you'), style: 'opacity:.6' })); return }
+        var rel = relOf(p.id);
+        if (rel === 'none') acts.appendChild(btn(t('addfr'), '', function () { frDo('add', p.id).then(paintActs) }));
+        else if (rel === 'incoming') { acts.appendChild(el('span', { text: t('wantsfr') })); acts.appendChild(btn(t('accept'), '', function () { frDo('accept', p.id).then(paintActs) })); acts.appendChild(btn(t('decline'), 'g', function () { frDo('del', p.id).then(paintActs) })) }
+        else if (rel === 'outgoing') { acts.appendChild(el('span', { text: t('sent') })); acts.appendChild(btn(t('cancel'), 'g', function () { frDo('del', p.id).then(paintActs) })) }
+        else { acts.appendChild(el('span', { text: t('isfr') })); acts.appendChild(btn(t('rmfr'), 'g', function () { if (confirm(t('rmfrq'))) frDo('del', p.id).then(paintActs) })) }
+      };
+      paintActs(); box.parentNode.classList.add('ic');
+    } catch (e) { box.textContent = errText(e) }
+  }
+
+  /* ---------- клубы ---------- */
+  var myClub = { ts: 0, club: null }, CTAG = 'ig-cloud-ctag:';
+  async function loadMyClub(force) {
+    if (!live()) return null; if (!force && Date.now() - myClub.ts < 8000) return myClub.club;
+    var r = await capi('/rest/v1/club_members?select=role,clubs(id,name,tag,descr,owner)&user_id=eq.' + cur.uid), m = r && r[0];
+    myClub = { ts: Date.now(), club: m && m.clubs ? { id: m.clubs.id, name: m.clubs.name, tag: m.clubs.tag, descr: m.clubs.descr || '', owner: m.clubs.owner, role: m.role } : null };
+    syncTag(); return myClub.club;
+  }
+  function syncTag() {                                      // тег клуба показывается рядом с ником в игре
+    try {
+      var c = myClub.club, k = CTAG + cur.key, prev = ls.getItem(k) || '';
+      if (c) { if (prev !== c.tag) rawSet.call(ls, k, c.tag); if (window.IGB && IGB.me() && IGB.me().tag !== c.tag) IGB.setTag(c.tag) }
+      else if (prev) { ls.removeItem(k); if (window.IGB && IGB.me() && IGB.me().tag === prev) IGB.setTag('') }
+    } catch (e) {}
+  }
+  function clubErr(e) { return errText(e) }
+  async function clubsView(host) {
+    var v = el('div', { class: 'ic-v' }); host.appendChild(v); v.appendChild(el('div', { class: 'ic-e', text: '…' }));
+    var c; try { c = await loadMyClub(true) } catch (e) { v.textContent = errText(e); return }
+    if (!document.body.contains(v)) return; v.textContent = '';
+    if (c) return myClubView(v, c);
+    var nm = el('input', { type: 'text', maxlength: '24', placeholder: t('cname'), 'aria-label': t('cname') }), tg = el('input', { type: 'text', maxlength: '5', placeholder: t('ctag'), 'aria-label': t('ctag'), style: 'width:110px;flex:none' });
+    var ds = el('input', { type: 'text', maxlength: '200', placeholder: t('cdesc'), 'aria-label': t('cdesc') }), er = el('div', { class: 'ic-st' });
+    var go = el('button', { type: 'submit', class: 'ic-bt', text: t('create') });
+    var form = el('form', { class: 'ic-fm' }, [el('h4', { text: t('newclub') }), el('div', { class: 'ic-row' }, [nm, tg]), ds, go, er]);
+    form.onsubmit = async function (e) {
+      e.preventDefault(); go.disabled = true; er.textContent = '';
+      try {
+        await capi('/rest/v1/rpc/create_club', { method: 'POST', body: { p_name: clean(nm.value.trim()), p_tag: tg.value.trim(), p_descr: clean(ds.value.trim()) } });
+        await loadMyClub(true); renderView();
+      } catch (x) { er.textContent = clubErr(x) }
+      go.disabled = false;
+    };
+    v.appendChild(form); v.appendChild(el('h4', { text: t('clubs') }));
+    var ls2 = el('div', { class: 'ic-ls' }); v.appendChild(ls2);
+    try {
+      var rows = await capi('/rest/v1/clubs?select=id,name,tag,descr,club_members(count)&order=id.desc&limit=30'); ls2.textContent = '';
+      if (!rows || !rows.length) ls2.appendChild(el('div', { class: 'ic-e', text: t('noclubs') }));
+      (rows || []).forEach(function (cl) {
+        var cnt = (cl.club_members && cl.club_members[0] && cl.club_members[0].count) | 0, nb = el('button', { type: 'button', class: 'ic-nk', text: cl.name }); nb.onclick = function () { openClub(cl.id) };
+        var row = el('div', { class: 'ic-p' }, [el('span', { class: 'ic-tag', text: cl.tag }), el('div', { class: 'ic-pi' }, [nb, el('small', { text: cnt + ' ' + t('mcount') + (cl.descr ? ' · ' + clean(cl.descr) : '') })]), btn(t('join'), 's', function () { joinClub(cl.id) })]);
+        ls2.appendChild(row);
+      });
+    } catch (e) { ls2.textContent = errText(e) }
+  }
+  async function joinClub(id) {
+    try { await capi('/rest/v1/club_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { club_id: id, user_id: cur.uid } }); await loadMyClub(true); toast('✓'); var m = document.getElementById('igc-modal'); if (m) m.remove(); if (open && tab === 'clubs') renderView() }
+    catch (e) { toast(e.status === 409 ? t('inclub') : (errText(e))) }
+  }
+  async function leaveClub(c, uid) {
+    try { await capi('/rest/v1/club_members?club_id=eq.' + c.id + '&user_id=eq.' + uid, { method: 'DELETE' }); if (uid === cur.uid) { await loadMyClub(true); renderView() } }
+    catch (e) { toast(errText(e)) }
+  }
+  async function myClubView(v, c) {
+    var owner = c.owner === cur.uid, ck = 'club:' + c.id;
+    v.style.padding = '0'; v.style.gap = '0';
+    var head = el('div', { class: 'ic-card', style: 'margin:10px 12px 0' }, [el('div', null, [el('span', { class: 'ic-tag', text: c.tag }), el('b', { text: c.name })]), el('small', { text: clean(c.descr) || '' })]);
+    var sub = el('div', { class: 'ic-tabs', style: 'padding-top:8px' }), body = el('div', { style: 'flex:1;min-height:0;display:flex;flex-direction:column' });
+    var tb = [['chat', t('cchat')], ['mem', t('members')]].map(function (x) { var b = el('button', { type: 'button', class: 'ic-tab', text: x[1], 'data-k': x[0] }); b.onclick = function () { show(x[0]) }; sub.appendChild(b); return b });
+    v.appendChild(head); v.appendChild(sub); v.appendChild(body);
+    var ch = getChat(ck);
+    async function show(k) {
+      tb.forEach(function (b) { b.classList.toggle('ic-act', b.getAttribute('data-k') === k) }); ch.stop(); body.textContent = '';
+      if (k === 'chat') { body.appendChild(ch.build()); ch.start(4000) }
+      else {
+        var box = el('div', { class: 'ic-v' }); body.appendChild(box); box.appendChild(el('div', { class: 'ic-e', text: '…' }));
+        try {
+          var rows = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick,av,lvl)&club_id=eq.' + c.id + '&order=joined_at.asc'); box.textContent = '';
+          var ls3 = el('div', { class: 'ic-ls' }); box.appendChild(ls3);
+          (rows || []).forEach(function (r) {
+            var p = r.profiles || { nick: '?' }, ex = [];
+            if (owner && r.user_id !== cur.uid) ex.push(btn(t('kick'), 'g s', function () { if (confirm(t('kickq'))) leaveClub(c, r.user_id).then(function () { show('mem') }) }));
+            ls3.appendChild(personRow({ id: r.user_id, nick: p.nick, av: p.av, lvl: p.lvl, role: r.role }, ex));
+          });
+          box.appendChild(owner ? btn(t('disband'), 'r', async function () { if (!confirm(t('disbq'))) return; try { await capi('/rest/v1/clubs?id=eq.' + c.id, { method: 'DELETE' }); await loadMyClub(true); renderView() } catch (e) { toast(errText(e)) } }) : btn(t('leave'), 'g', function () { if (confirm(t('leaveq'))) leaveClub(c, cur.uid) }));
+        } catch (e) { box.textContent = errText(e) }
+      }
+    }
+    show('chat');
+  }
+  async function openClub(id) {
+    if (!live()) return; var box = modal(); box.appendChild(el('div', { class: 'ic-e', text: '…' })); box.parentNode.classList.add('ic');
+    try {
+      var rows = await capi('/rest/v1/clubs?select=id,name,tag,descr,owner&id=eq.' + encodeURIComponent(id)), c = rows && rows[0];
+      if (!c) { box.textContent = t('notfound'); return }
+      var mem = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick,av,lvl)&club_id=eq.' + c.id + '&order=joined_at.asc'), mine = await loadMyClub(false);
+      box.textContent = '';
+      box.appendChild(el('div', { class: 'ic-head' }, [el('div', null, [el('span', { class: 'ic-tag', text: c.tag }), el('b', { text: c.name }), el('br'), el('small', { text: (mem || []).length + ' ' + t('mcount') })])]));
+      if (c.descr) box.appendChild(el('div', { class: 'ic-card', text: clean(c.descr) }));
+      box.appendChild(el('h4', { text: t('members'), style: 'margin:4px 0 0' }));
+      var l = el('div', { class: 'ic-ls' }); (mem || []).forEach(function (r) { var p = r.profiles || { nick: '?' }; l.appendChild(personRow({ id: r.user_id, nick: p.nick, av: p.av, lvl: p.lvl, role: r.role })) }); box.appendChild(l);
+      if (!mine) box.appendChild(btn(t('join'), '', function () { joinClub(c.id) }));
+    } catch (e) { box.textContent = errText(e) }
+  }
+
+  /* ---------- лента: записи игроков ---------- */
+  var F = { root: null, list: null, ta: null, st: null, tab: 'all', rows: [], liked: {}, timer: null, draft: '', btns: [] };
+  function feedBuild() {
+    if (F.root) return F.root;
+    F.ta = el('textarea', { maxlength: '500', placeholder: t('fph'), 'aria-label': t('fph') }); F.st = el('div', { class: 'ic-st' });
+    var post = btn(t('fpost'), '', feedPost);
+    var tabs = el('div', { class: 'ic-ft' }); F.btns = [['all', t('fall')], ['friends', t('fffr')], ['mine', t('fmine')]].map(function (x) {
+      var b = btn(x[1], 'g s', function () { F.tab = x[0]; feedPaintTabs(); feedLoad().catch(function (e) { F.st.textContent = errText(e) }) }); b.setAttribute('data-k', x[0]); tabs.appendChild(b); return b });
+    F.list = el('div', { class: 'ic-feed' }); F.ta.oninput = function () { F.draft = F.ta.value }; F.ta.value = F.draft;
+    F.root = el('div', { class: 'ic ic-feed' }, [F.ta, el('div', { class: 'ic-row' }, [post]), F.st, tabs, F.list]);
+    feedPaintTabs(); return F.root;
+  }
+  function feedPaintTabs() { F.btns.forEach(function (b) { b.classList.toggle('ic-pick', b.getAttribute('data-k') === F.tab) }) }
+  async function feedLoad() {
+    if (!live()) return; var q = '/rest/v1/posts?select=id,user_id,nick,body,created_at,post_likes(count)&order=id.desc&limit=40';
+    if (F.tab === 'mine') q += '&user_id=eq.' + cur.uid;
+    if (F.tab === 'friends') { await loadFriends(false); var ids = fr.friends.map(function (p) { return p.id }).concat(cur.uid).filter(uid_ok); q += '&user_id=in.(' + ids.join(',') + ')' }
+    F.rows = (await capi(q)) || []; F.liked = {};
+    var pid = F.rows.map(function (r) { return r.id }).filter(function (x) { return /^\d+$/.test(String(x)) });
+    if (pid.length) ((await capi('/rest/v1/post_likes?select=post_id&user_id=eq.' + cur.uid + '&post_id=in.(' + pid.join(',') + ')')) || []).forEach(function (l) { F.liked[l.post_id] = 1 });
+    feedPaint();
+  }
+  function feedPaint() {
+    if (!F.list) return; F.list.textContent = '';
+    if (!F.rows.length) F.list.appendChild(el('div', { class: 'ic-e', text: t(F.tab === 'friends' ? 'nofeedfr' : 'nofeed') }));
+    F.rows.forEach(function (r) {
+      var mine = r.user_id === cur.uid, n = (r.post_likes && r.post_likes[0] && r.post_likes[0].count) | 0;
+      var nk = el('button', { type: 'button', class: 'ic-nk', text: r.nick }); nk.onclick = function () { openProfile(r.user_id, r.nick) };
+      var lk = el('button', { type: 'button', class: 'ic-lk' + (F.liked[r.id] ? ' ic-on' : ''), text: '❤ ' + n, title: t('like'), 'aria-pressed': F.liked[r.id] ? 'true' : 'false' }); lk.onclick = function () { feedLike(r.id) };
+      var acts = el('div', { class: 'ic-pa' }, [lk]);
+      if (mine || (cur && cur.admin)) { var x = el('button', { type: 'button', class: 'ic-a ic-lk', text: '🗑', title: t('rm') }); x.onclick = function () { feedDel(r.id) }; acts.appendChild(x) }
+      if (!mine) { var rp = el('button', { type: 'button', class: 'ic-a ic-lk', text: '⚑', title: t('rep') }); rp.onclick = function () { feedReport(r.id) }; acts.appendChild(rp) }
+      F.list.appendChild(el('article', { class: 'ic-pst', 'data-id': r.id }, [el('div', { class: 'ic-ph' }, [avEl('', r.nick, 28), nk, el('small', { text: dmy(r.created_at) + ' ' + hhmm(r.created_at) })]), el('div', { class: 'ic-pb', text: clean(r.body) }), acts]));
+    });
+  }
+  async function feedPost() {
+    var txt = F.ta.value.trim(); if (!txt || !live()) return;
+    if (!cur.pnick) { try { await loadProfile() } catch (e) {} if (!cur.pnick) return }
+    try { await capi('/rest/v1/posts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { nick: cur.pnick, body: clean(txt).slice(0, 500) } }); F.ta.value = ''; F.draft = ''; F.st.textContent = ''; F.tab = F.tab === 'friends' ? 'friends' : F.tab; await feedLoad() }
+    catch (e) { F.st.textContent = errText(e, 'sendfail') }
+  }
+  async function feedLike(id) {
+    try {
+      if (F.liked[id]) await capi('/rest/v1/post_likes?post_id=eq.' + id + '&user_id=eq.' + cur.uid, { method: 'DELETE' });
+      else await capi('/rest/v1/post_likes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { post_id: id, user_id: cur.uid } });
+      await feedLoad();
+    } catch (e) { F.st.textContent = errText(e) }
+  }
+  async function feedDel(id) { if (!confirm(t('postq'))) return; try { await capi('/rest/v1/posts?id=eq.' + id, { method: 'DELETE' }); await feedLoad() } catch (e) { F.st.textContent = errText(e) } }
+  async function feedReport(id) { if (!confirm(t('repq'))) return; try { await capi('/rest/v1/reports', { method: 'POST', body: { post_id: id, reason: 'user' } }); F.st.textContent = t('reped') } catch (e) { F.st.textContent = errText(e) } }
+  function mountFeed(host) {
+    if (!live()) { if (!host.getAttribute('data-p')) { host.setAttribute('data-p', '1'); host.appendChild(el('div', { class: 'ic ic-e', text: t('feedoff') })) } return }
+    host.setAttribute('data-m', '1'); host.textContent = ''; host.appendChild(feedBuild());
+    feedLoad().catch(function (e) { F.st.textContent = errText(e) });
+    clearInterval(F.timer); F.timer = setInterval(function () {
+      if (document.hidden || !live()) return; if (!F.root || !document.body.contains(F.root)) { clearInterval(F.timer); return }
+      if (document.activeElement === F.ta) return; feedLoad().catch(function () {});
+    }, 20000);
+  }
+
+  /* ---------- нора: голосование «взлетит / не взлетит» и чат по бумаге ---------- */
+  var burrows = {};
+  function makeBurrow(tk, nm) {
+    var B = { tk: tk, up: 0, down: 0, my: 0, ts: 0, root: null };
+    var bar = el('div', { class: 'ic-vb', role: 'img' }), cu = el('i', { class: 'ic-u' }), cd = el('i', { class: 'ic-dn' }); bar.appendChild(cu); bar.appendChild(cd);
+    var l1 = el('span'), l2 = el('span'), cnt = el('div', { class: 'ic-vc' }, [l1, l2]), note2 = el('small', { text: t('vnote'), style: 'opacity:.65' }), er = el('small');
+    var bu = btn(t('vup'), '', function () { B.vote(1) }), bd = btn(t('vdn'), 'g', function () { B.vote(-1) });
+    var chat = getChat('a:' + tk);
+    B.root = el('div', { class: 'ic ic-bur' }, [el('h3', { text: '🕳️ ' + t('bur') + ' · ' + nm }), el('div', { class: 'ic-vote' }, [el('b', { text: t('burq') }), bar, cnt, el('div', { class: 'ic-row' }, [bu, bd]), note2, er]), el('h4', { text: t('achat'), style: 'margin:0;opacity:.75' }), chat.build()]);
+    B.paint = function () {
+      var n = B.up + B.down, pu = n ? Math.round(B.up * 100 / n) : 50;
+      cu.style.width = (n ? pu : 0) + '%'; cd.style.width = (n ? 100 - pu : 0) + '%';
+      l1.textContent = '🚀 ' + (n ? pu : 0) + '% (' + B.up + ')'; l2.textContent = '📉 ' + (n ? 100 - pu : 0) + '% (' + B.down + ') · ' + n + ' ' + t('votes');
+      bu.classList.toggle('ic-pick', B.my === 1); bd.classList.toggle('ic-pick', B.my === -1); bar.setAttribute('aria-label', l1.textContent + ' / ' + l2.textContent);
+    };
+    B.load = async function () {
+      var r = await capi('/rest/v1/rpc/vote_counts', { method: 'POST', body: { t: tk } }), c = (r && r[0]) || { up: 0, down: 0 };
+      var m = await capi('/rest/v1/votes?select=v&user_id=eq.' + cur.uid + '&ticker=eq.' + encodeURIComponent(tk));
+      B.up = +c.up || 0; B.down = +c.down || 0; B.my = m && m[0] ? +m[0].v : 0; B.ts = Date.now(); B.paint();
+    };
+    B.vote = async function (v) {
+      er.textContent = '';
+      try {
+        if (B.my === v) await capi('/rest/v1/votes?user_id=eq.' + cur.uid + '&ticker=eq.' + encodeURIComponent(tk), { method: 'DELETE' });
+        else await capi('/rest/v1/votes?on_conflict=user_id,ticker', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: cur.uid, ticker: tk, v: v, created_at: new Date().toISOString() } });
+        await B.load();
+      } catch (e) { er.textContent = errText(e) }
+    };
+    B.paint(); return B;
+  }
+  function mountBurrow(host) {
+    if (!live()) return; var tk = String(host.getAttribute('data-t') || '').slice(0, 20), nm = host.getAttribute('data-n') || tk; if (!tk) return;
+    host.setAttribute('data-m', '1'); var B = burrows[tk] || (burrows[tk] = makeBurrow(tk, nm));
+    host.textContent = ''; host.appendChild(B.root); var ch = getChat('a:' + tk);
+    if (Date.now() - B.ts > 10000) B.load().catch(function () {});
+    ch.start(5000);
+  }
+
+  /* ---------- встраивание в страницы игры (лента, нора) ---------- */
+  var mo = null;
+  /* Если игра перерисовала экран, пока в поле шёл ввод, класс «kb» (клавиатура открыта) мог залипнуть и спрятать кнопку чата */
+  function kbFix() {
+    var h = document.documentElement; if (!h.classList.contains('kb')) return; var a = document.activeElement;
+    if (!a || !a.matches || !a.matches('input,textarea,select,[contenteditable]')) h.classList.remove('kb');
+  }
+  function scanHosts() {
+    var f = document.getElementById('igc-feed'); if (f && !f.getAttribute('data-m')) mountFeed(f);
+    var b = document.getElementById('igc-bur'); if (b && !b.getAttribute('data-m')) mountBurrow(b);
+  }
+  function watchHosts() {
+    if (mo || !window.MutationObserver) return; var sched = false;
+    mo = new MutationObserver(function () { kbFix(); if (!sched) { sched = true; requestAnimationFrame(function () { sched = false; scanHosts() }) } });
+    mo.observe(document.body, { childList: true, subtree: true }); scanHosts();
+  }
+
+  /* ---------- панель ---------- */
+  function stopPanelChats() { Object.keys(chats).forEach(function (r) { if (r === CFG.room || r.indexOf('club:') === 0) chats[r].stop() }) }
   function build() {
     if (ui || !document.body) return; css();
     var fab = el('button', { id: 'igc-fab', type: 'button', 'aria-label': t('chat') }, [el('span', { text: '💬' }), el('i', { class: 'ic-d' })]);
-    var csec = el('div', { class: 'ic-cs' }), banner = el('div', { class: 'ic-nb' }), list = el('div', { class: 'ic-l', role: 'log', 'aria-live': 'polite' }), st = el('div', { class: 'ic-st' });
-    var inp = el('input', { type: 'text', maxlength: '500', autocomplete: 'off', enterkeyhint: 'send' }), sb = el('button', { type: 'submit', class: 'ic-bt', text: '➤', 'aria-label': t('send') });
-    var form = el('form', null, [inp, sb]);
+    var csec = el('div', { class: 'ic-cs' }), banner = el('div', { class: 'ic-nb' }), st = el('div', { class: 'ic-st' }), body = el('div', { class: 'ic-body' }), rules = el('div', { class: 'ic-rl', text: t('rules') });
     var title = el('b', { text: '💬 ' + t('chat') }), bc = el('button', { type: 'button', class: 'ic-ib', text: '☁', title: t('cloud'), 'aria-label': t('cloud') }), bx = el('button', { type: 'button', class: 'ic-ib', text: '✕', 'aria-label': 'Close' });
-    var panel = el('section', { id: 'igc-p', role: 'dialog', 'aria-label': t('chat') }, [el('div', { class: 'ic-h' }, [title, bc, bx]), csec, banner, list, el('div', { class: 'ic-rl', text: t('rules') }), st, form]);
+    var tabs = el('div', { class: 'ic-tabs', role: 'tablist' }), tbs = [['chat', '💬 ' + t('tchat')], ['friends', '👥 ' + t('tfr')], ['clubs', '🛡 ' + t('tcl')]].map(function (x) {
+      var b = el('button', { type: 'button', class: 'ic-tab', role: 'tab', text: x[1], 'data-k': x[0] }); b.onclick = function () { setTab(x[0]) }; tabs.appendChild(b); return b });
+    var panel = el('section', { id: 'igc-p', class: 'ic', role: 'dialog', 'aria-label': t('chat') }, [el('div', { class: 'ic-h' }, [title, bc, bx]), tabs, csec, banner, body, rules, st]);
     document.body.appendChild(fab); document.body.appendChild(panel);
-    ui = { fab: fab, panel: panel, csec: csec, banner: banner, list: list, st: st, inp: inp, sb: sb, title: title };
-    fab.onclick = openChat; bx.onclick = closeChat;
-    bc.onclick = function () { csec.classList.toggle('ic-on'); paint() };
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) closeChat() });
-    form.onsubmit = function (e) { e.preventDefault(); sendMsg() };
-    paint();
+    ui = { fab: fab, panel: panel, csec: csec, banner: banner, body: body, st: st, rules: rules, title: title, tbs: tbs };
+    fab.onclick = openChat; bx.onclick = closeChat; bc.onclick = function () { csec.classList.toggle('ic-on'); paint() };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open && !document.getElementById('igc-modal')) closeChat() });
+    paint(); setTab('chat', true);
+  }
+  function setTab(k, quiet) {
+    tab = k; if (!ui) return; ui.tbs.forEach(function (b) { var on = b.getAttribute('data-k') === k; b.classList.toggle('ic-act', on); b.setAttribute('aria-selected', on ? 'true' : 'false') });
+    onFr = null; renderView(quiet);
+  }
+  function renderView(quiet) {
+    if (!ui) return; stopPanelChats(); ui.body.textContent = ''; ui.rules.style.display = tab === 'chat' ? '' : 'none'; viewKey = live() ? 'L' : 'N:' + status;
+    if (!live()) { ui.body.appendChild(el('div', { class: 'ic-e', text: t(status === 'ok' || status === 'syncing' ? 'none' : status) })); return }
+    if (tab === 'chat') { var c = getChat(CFG.room); ui.body.appendChild(c.build()); if (open && !quiet) c.start(4000) }
+    else if (tab === 'friends') friendsView(ui.body); else clubsView(ui.body);
   }
   function paint() {
     if (!ui) return;
-    ui.st.textContent = ''; ui.csec.textContent = '';
-    ui.csec.appendChild(el('div', { text: statusText() }));
-    var live = cur && !cur.dead && status !== 'off';
-    if (live) ui.csec.appendChild(btn(t('syncnow'), 'g', function () { push().catch(function () {}) }));
+    ui.csec.textContent = ''; ui.csec.appendChild(el('div', { text: statusText() }));
+    var lv = live();
+    if (lv) ui.csec.appendChild(btn(t('syncnow'), 'g', function () { push().catch(function () {}) }));
     if (status === 'net' || status === 'err') ui.csec.appendChild(btn(t('retry'), 'g', function () { boot(true) }));
     if (cur && !cur.dead) ui.csec.appendChild(btn(t('del'), 'r', delAccount));
     if (status === 'off' && cur0()) ui.csec.appendChild(btn(t('on'), 'g', function () { try { ls.removeItem(OFF + cur0()) } catch (e) {} paint(); setNote(t('onmsg')) }));
     ui.banner.textContent = '';
-    if (remoteNewer && live) { ui.banner.appendChild(el('span', { text: t('newer') })); ui.banner.appendChild(btn(t('load'), '', function () { if (confirm(t('loadq'))) applyRemote().catch(function () { setNote(t('net')) }) })); ui.banner.classList.add('ic-on') } else ui.banner.classList.remove('ic-on');
-    if (!live) { ui.sb.disabled = ui.inp.disabled = true; ui.inp.placeholder = ''; if (!msgs.length) { ui.list.textContent = ''; ui.list.appendChild(el('div', { class: 'ic-e', text: t(status === 'ok' || status === 'syncing' ? 'none' : status) })) } }
-    else { ui.sb.disabled = ui.inp.disabled = false; ui.inp.placeholder = t('ph') }
+    if (remoteNewer && lv) { ui.banner.appendChild(el('span', { text: t('newer') })); ui.banner.appendChild(btn(t('load'), '', function () { if (confirm(t('loadq'))) applyRemote().catch(function () { setNote(t('net')) }) })); ui.banner.classList.add('ic-on') } else ui.banner.classList.remove('ic-on');
+    var key = lv ? 'L' : 'N:' + status;
+    if (key !== viewKey) { renderView(!open); scanHosts() }
   }
-  var note = '', cur0 = function () { return window.IG && IG.auth && IG.auth.user };
   function setNote(s) { note = s; if (ui) ui.st.textContent = s }
-  function btn(txt, cls, fn) { var b = el('button', { type: 'button', class: 'ic-bt ' + (cls ? 'ic-' + cls : ''), text: txt }); b.onclick = fn; return b }
-  function msgEl(m) {
-    var mine = cur && m.user_id === cur.uid;
-    var d = el('div', { class: 'ic-m' + (mine ? ' ic-me' : ''), 'data-id': m.id });
-    d.appendChild(el('b', { text: m.nick })); d.appendChild(el('small', { text: hhmm(m.created_at) }));
-    d.appendChild(el('br')); d.appendChild(document.createTextNode(clean(m.body)));
-    if (mine || (cur && cur.admin)) { var x = el('button', { type: 'button', class: 'ic-a', text: '🗑', title: t('rm'), 'aria-label': t('rm') }); x.onclick = function () { delMsg(m.id) }; d.appendChild(x) }
-    if (!mine) { var r = el('button', { type: 'button', class: 'ic-a', text: '⚑', title: t('rep'), 'aria-label': t('rep') }); r.onclick = function () { report(m.id) }; d.appendChild(r) }
-    return d;
-  }
-  function renderAll(stick) {
-    var near = ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < 80;
-    ui.list.textContent = '';
-    if (!msgs.length) ui.list.appendChild(el('div', { class: 'ic-e', text: t('empty') }));
-    msgs.forEach(function (m) { ui.list.appendChild(msgEl(m)) });
-    if (stick || near) ui.list.scrollTop = ui.list.scrollHeight;
-  }
-  async function fetchMsgs(full) {
-    if (!cur || cur.dead) return;
-    var q = '/rest/v1/messages?select=id,user_id,nick,body,created_at&room=eq.' + CFG.room;
-    if (full || !lastId) {
-      var rows = await capi(q + '&order=id.desc&limit=50'); rows.reverse(); msgs = rows; lastId = rows.length ? rows[rows.length - 1].id : 0; renderAll(true); return;
-    }
-    var nw = await capi(q + '&id=gt.' + lastId + '&order=id.asc&limit=100');
-    if (nw && nw.length) {
-      var had = !!msgs.length; msgs = msgs.concat(nw).slice(-200); lastId = nw[nw.length - 1].id;
-      if (ui && open) { if (!had) renderAll(true); else { var near = ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < 80; nw.forEach(function (m) { ui.list.appendChild(msgEl(m)) }); if (near) ui.list.scrollTop = ui.list.scrollHeight } }
-    }
-  }
   async function tick() {
-    if (!cur || cur.dead || document.hidden) return;
+    if (!live() || document.hidden || open) return;
     try {
-      if (open) { pollN++; await fetchMsgs(pollN % 15 === 0); markSeen() }
-      else {
-        var seen = +ls.getItem(SEEN) || 0, r = await capi('/rest/v1/messages?select=id,user_id&room=eq.' + CFG.room + '&id=gt.' + seen + '&order=id.desc&limit=1');
-        unread = !!(r && r.length && r[0].user_id !== cur.uid); if (ui) ui.fab.classList.toggle('ic-un', unread);
-      }
+      var seen = +ls.getItem(SEEN) || 0, r = await capi('/rest/v1/messages?select=id,user_id&room=eq.' + CFG.room + '&id=gt.' + seen + '&order=id.desc&limit=1');
+      unread = !!(r && r.length && r[0].user_id !== cur.uid);
+      var q = await capi('/rest/v1/friends?select=a&b=eq.' + cur.uid + '&status=eq.pending&limit=1'); reqDot = !!(q && q.length);
+      if (ui) ui.fab.classList.toggle('ic-un', unread || reqDot);
     } catch (e) {}
   }
-  function markSeen() { if (lastId) try { rawSet.call(ls, SEEN, String(lastId)) } catch (e) {} unread = false; if (ui) ui.fab.classList.remove('ic-un') }
   function openChat() {
-    build(); open = true; ui.panel.classList.add('ic-on'); ui.fab.style.display = 'none'; paint(); setNote(note);
-    if (cur && !cur.dead) { fetchMsgs(true).then(markSeen).catch(function () { setNote(t('net')) }); ui.inp.focus() }
-    clearInterval(poll); poll = setInterval(tick, 4000);
+    build(); open = true; ui.panel.classList.add('ic-on'); ui.fab.style.display = 'none'; paint(); setNote(note); renderView();
+    clearInterval(poll); poll = setInterval(tick, 45000);
   }
-  function closeChat() { open = false; ui.panel.classList.remove('ic-on'); ui.fab.style.display = ''; clearInterval(poll); poll = setInterval(tick, 45000) }
-  async function sendMsg() {
-    var txt = ui.inp.value.trim(); if (!txt || !cur || cur.dead) return;
-    if (!cur.pnick) { try { await loadProfile() } catch (e) {} if (!cur.pnick) return setNote(t('cfg')) }
-    ui.sb.disabled = true;
-    try {
-      var r = await capi('/rest/v1/messages', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { nick: cur.pnick, room: CFG.room, body: clean(txt).slice(0, 500) } });
-      ui.inp.value = ''; setNote(''); if (r && r[0]) { await fetchMsgs(false) } else await fetchMsgs(true);
-      ui.list.scrollTop = ui.list.scrollHeight; markSeen();
-    } catch (e) { setNote(/слишком|too/i.test(e.message) ? t('fast') : t('sendfail')) }
-    ui.sb.disabled = false; ui.inp.focus();
-  }
-  async function delMsg(id) { try { await capi('/rest/v1/messages?id=eq.' + id, { method: 'DELETE' }); await fetchMsgs(true) } catch (e) { setNote(t('net')) } }
-  async function report(id) { if (!confirm(t('repq'))) return; try { await capi('/rest/v1/reports', { method: 'POST', body: { message_id: id, reason: 'user' } }); setNote(t('reped')) } catch (e) { setNote(t('net')) } }
+  function closeChat() { open = false; ui.panel.classList.remove('ic-on'); ui.fab.style.display = ''; stopPanelChats(); onFr = null; clearInterval(poll); poll = setInterval(tick, 45000); tick() }
   async function delAccount() {
     if (!confirm(t('delq'))) return;
     try {
       await capi('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} });
-      var k = cur.key; sclear(k); try { rawSet.call(ls, OFF + k, '1') } catch (e) {} cur = null; status = 'off'; msgs = []; lastId = 0; dirty = false; clearTimeout(timer); timer = null;
+      var k = cur.key; sclear(k); try { rawSet.call(ls, OFF + k, '1') } catch (e) {} cur = null; status = 'off'; chats = {}; burrows = {}; F.root = null; dirty = false; clearTimeout(timer); timer = null;
       paint(); setNote(t('deled'));
     } catch (e) { setNote(t('net')) }
   }
@@ -1953,7 +2427,11 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     if (offOf(u)) { status = 'off'; paint(); return }
     var s = sload(u); if (!s) { status = 'none'; paint(); return }
     cur = s; if (force) cur.dead = 0; status = 'syncing'; paint();
-    try { await token(); if (!cur.pnick) await loadProfile(); status = 'ok'; lastSync = lastSync || Date.now(); paint(); await checkRemote(); if (status === 'ok') paint(); tick() }
+    try {
+      await token(); if (!cur.pnick) await loadProfile(); status = 'ok'; lastSync = lastSync || Date.now(); paint(); scanHosts();
+      await checkRemote(); if (status === 'ok') paint(); tick();
+      pushProfile(true).catch(function () {}); loadMyClub(true).catch(function () {});
+    }
     catch (e) { status = cur && cur.dead ? 'auth' : (isNet(e) ? 'net' : 'err'); paint() }
   }
   var GUEST = '~guest';
@@ -1964,7 +2442,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   function init() {
     if (!cur0()) return;                                         // экран входа — облако не нужно
     if (cur0() === GUEST) { var gg = function () { guestChip() }; if (document.body) gg(); else document.addEventListener('DOMContentLoaded', gg); return }   // гость: без облака и чата
-    var go = function () { build(); boot(); clearInterval(poll); poll = setInterval(tick, 45000) };
+    var go = function () { build(); watchHosts(); boot(); clearInterval(poll); poll = setInterval(tick, 45000) };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     var lo = IG.auth.logout;
     IG.auth.logout = function () { var done = function () { lo() }; if (dirty && cur && !cur.dead) Promise.race([push(null, 1), new Promise(function (r) { setTimeout(r, 2500) })]).then(done, done); else done() };
@@ -1995,7 +2473,8 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       } catch (e) { return { net: true } }
     },
     status: function () { return { status: status, cur: cur && { key: cur.key, uid: cur.uid, pnick: cur.pnick, admin: cur.admin } } },
-    _push: push, _fetch: fetchMsgs
+    openProfile: openProfile, openClub: openClub, scan: scanHosts,
+    _push: push, _fetch: function (full) { return getChat(CFG.room).fetch(full) }, _profile: pushProfile
   };
   init();
 })();
@@ -2048,6 +2527,7 @@ const cimgOk=()=>!!(typeof S.cardImg==='string'&&S.cardImg.startsWith('data:imag
 const cimgSt=()=>cimgOk()?` style="--cimg:url(${S.cardImg});--cdim:${S.cardDim||.6}"`:'';
 function pf(){if(!S.ports.length)return'';const ds=S.ports.reduce((s,p)=>s+debt(p),0),v=S.ports.reduce((s,p)=>s+val(p),0),cs=S.ports.reduce((s,p)=>s+p.cash,0),i=S.ports.reduce((s,p)=>s+p.init,0),d=Math.round((v-i)*100)/100,pc=i>0?d/i*100:0;return`<div class="tot gc${imgOn()?' cimg':' gth th-'+cardTheme()}"${cimgSt()}><div class="gct"><i class="chp" aria-hidden="true"></i><span class="gcb" aria-hidden="true">◆ ${L2('УЧЕБНАЯ КАРТА','PRACTICE CARD')}</span></div><small class="gl">денег на всех счетах</small><b>${R(cs)}</b><small class="gy">денег во всех портфелях (${S.ports.length}): ${R(v)}</small><small>в активах: ${R(v-cs+ds)}</small>${ds>0?`<small>${L2('долг по кредитам','loan debt')}: ${R(ds)}</small>`:''}<span class="${cl(d)}">${d?sg(d)+R(Math.abs(d))+' ('+sg(d)+fm(Math.abs(pc),2)+'%) к внесённым деньгам':'без изменений'}</span><em class="gn" aria-hidden="true">•••• •••• •••• ${new Date().getFullYear()}</em></div>`}
 function render(){
+ if(S.adm)S.adm=0;if(window.IG_DEMO){if(S.view!=='port'&&S.view!=='ex')S.view='port';if(!(S.tu&&S.tu.d))S.tu={d:1}}
  achCheck();
  const aqa=document.activeElement&&document.activeElement.id==='aq'?document.activeElement.selectionStart:null;const sc={};document.querySelectorAll('.scl,.evl').forEach(e=>{sc[e.dataset.k]=e.scrollTop});$('#M').className='';
  const cur=S.ports.find(p=>p.id===S.sel),pv=S.view==='port'&&cur,un=(S.nf||[]).filter(n=>!n.r).length;
@@ -2065,7 +2545,7 @@ function dash(p){
  const sec={};for(const[t,n]of Object.entries(p.h)){const a=ast(t);sec[a.s]=(sec[a.s]||0)+n*a.l*a.p}
  const ks=Object.keys(sec),tot=ks.reduce((s,k)=>s+sec[k],0);let acc=0;
  const dn=ks.length?`<div class="d2" role="img" aria-label="Распределение по секторам" style="background:conic-gradient(${ks.map((k,i)=>{const s=`${COL[i%6]} ${acc}% ${acc+sec[k]/tot*100}%`;acc+=sec[k]/tot*100;return s}).join(',')})"></div><div class="lgd">${ks.map((k,i)=>`<span><i style="background:${COL[i%6]}"></i>${k}</span>`).join('')}</div>`:'<div class="em">Здесь появится диаграмма по секторам после первой покупки</div>';
- const z=n=>String(n).padStart(2,'0'),ev=p.ev.length?p.ev.slice(0,100).map(e=>{const d=new Date(e.d);if(e.k&&e.k.length>1)return loanEv(e,d,z);if(e.k==='d')return`<div class="ev"><div><b>Пополнение</b><br><span>${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="up">+${R(e.amt)}</b></div>`;const a=ast(e.t);return`<div class="ev"><div><b>${a.n}</b> <span>${e.t}</span><br><span>${{s:'Продажа',c:'Купон',m:'Погашение'}[e.k]||'Покупка'} · ${e.lots} лот. · ${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="${e.k?'up':'dn'}">${e.k?'+':'−'}${R(e.amt)}</b></div>`}).join(''):'<div class="em">Пока нет событий</div>';
+ const z=n=>String(n).padStart(2,'0'),ev=p.ev.length?p.ev.slice(0,100).map(e=>{const d=new Date(e.d);if(e.k&&e.k.length>1)return loanEv(e,d,z);if(e.k==='d')return`<div class="ev"><div><b>Пополнение</b><br><span>${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="up">+${R(e.amt)}</b></div>`;const a=ast(e.t);return`<div class="ev"><div><b>${a.n}</b> <span>${e.t}</span><br><span>${(e.dv?'Дивиденды':{s:'Продажа',c:'Купон',m:'Погашение'}[e.k]||'Покупка')} · ${e.lots} лот. · ${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="${e.k?'up':'dn'}">${e.k?'+':'−'}${R(e.amt)}</b></div>`}).join(''):'<div class="em">Пока нет событий</div>';
  return`<div class="dg"><h4 class="w2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Стоимость портфеля: ${R(v)}${debt(p)>0?` <small style="font-weight:400;color:var(--mu)">(${L2('с учётом долга','net of debt')} ${R(debt(p))})</small>`:''}<button class="del" data-a="delp">Удалить портфель</button></h4><div class="cd w2">${S.pm==='m'?`<div class="bs">${b}</div>`:hist(p)}<div class="pr" style="margin:10px 0 0">${[['h','История'],['m','По месяцам']].map(([k,n])=>`<button class="${(S.pm||'h')===k?'on':''}" data-a="pm" data-v="${k}">${n}</button>`).join('')}</div></div>${bankHTML(p)}${loansHTML(p)}${taxHTML(p)}<h4>Аналитика</h4><h4>Последние события</h4><div class="cd ca">${dn}</div><div class="cd ce"><div class="evl" data-k="ev">${(p.or||[]).map(o=>`<div class="ev"><div><b>${ast(o.t).n}</b> <span>Тейк-профит · ${o.k==='s'?'продать':'купить'} ${o.lots} лот.</span><br><span>по цене ${P(o.px)}</span></div><button class="del" data-a="co" data-v="${o.t}|${o.px}">Отмена</button></div>`).join('')}${ev}</div></div></div>`}
 const rows=(t,r)=>`<h3 class="s">${t}</h3><div class="gr2">${r.map(([a,b,c])=>`<div class="rw"><div>${a}<small>${b}</small></div><b>${c}</b></div>`).join('')}</div>`;
 const BR={SBER:['#21a038','#0a5c20','SBER'],YDEX:['#fc3f1d','#2a2a2a','YDEX'],LKOH:['#e4002b','#1c3f94','LKOH'],GMKN:['#1b6ec2','#0a3f7d','GMKN'],MGNT:['#e30713','#a6000b','MGNT'],TOFZ1:['#2e7d32','#1b5e20','ОФЗ'],TCORP2:['#546e7a','#263238','КОРП'],LQDT:['#1565c0','#0d2f6b','LQDT']};
@@ -2076,8 +2556,8 @@ function page(a){
  const dm=a.demo?'<p class="nt">Учебные значения для демонстрации, не реальные данные.</p>':'<p class="nt">Показатели: снимок открытых данных (МСФО, осень 2026; «—» значит, что цифры нет). Показатели не пересчитываются от текущей цены.</p>';let body='';
  if(S.tab==='ov')body=`<div class="trm${sim(a)||a.live?'':' one'}"><div class="trm-c"><div class="pr">${[['h','Час'],['d','День'],['w','Неделя'],['m','Месяц'],['a','Весь период']].map(([k,n])=>`<button class="${S.per===k?'on':''}" data-a="per" data-v="${k}">${n}</button>`).join('')}<span class="sp"></span>${[['c','Свечи'],['l','Линия']].map(([k,n])=>`<button class="${S.mode===k?'on':''}" data-a="mode" data-v="${k}">${n}</button>`).join('')}<button data-a="fs" aria-label="Открыть график на весь экран">⛶ Во весь экран</button></div><div class="chc">${chart(a)}</div><p class="nt">${a.bond||a.fund?'Котировки смоделированы, это не реальные торги.':a.live?'Свечи и текущая цена — с Мосбиржи (TQBR), цена обновляется раз в 10 секунд. Бесплатный API Мосбиржи отдаёт данные с задержкой около 15 минут. Сделки в симуляторе виртуальные.':'Нет данных с Мосбиржи: цена не обновляется, покупка и продажа недоступны. Проверьте соединение.'}</p></div>${sim(a)||a.live?obook(a):''}</div><h3 class="s">${a.bond?'Об облигации':a.fund?'О фонде':'О компании'} ${a.n}</h3><p>${a.a}</p>${a.bond?bnote(a):''}`;
  else if(S.tab==='k'&&a.bond)body=bterms(a);else if(S.tab==='k'&&a.fund)body=fundTerms(a);else if(S.tab==='k'){const k=a.k;body=dm+rows('Финансовые показатели',[['Market Cap','Стоимость компании',k[0]]])+rows('Оценка стоимости',[['P/E','Цена акции / прибыль',k[1]],['Рост EPS','Прирост г/г, последний отчёт',k[3]],['P/S','Цена акции / выручка',k[2]],['Рост выручки','Прирост г/г, последний отчёт',k[4]]])+rows('Рентабельность',[['ROE','Доходность капитала',k[5]],['ROA','Доходность активов',k[6]]])}
- else if(S.tab==='fr')body=forest(a);else if(a.fund)body='<p class="nt">Фонд не платит дивиденды: доход копится в цене пая. Комиссия управления (TER) уже учтена в цене.</p>';else if(a.bond)body=bcoup(a);else{const tb=r=>`<table><tr><th>Дата</th><th>Выплата на одну акцию</th><th>Процентный доход</th></tr>${r.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</table>`,nx=a.d.filter(x=>x[3]),hs=a.d.filter(x=>!x[3]);
-  body=a.d.length?`<h3 class="s">Ближайшие дивиденды</h3><p class="nt">Рекомендованные или утверждённые дивиденды. Начисление ориентировочно в течение 1–2 месяцев.</p>${nx.length?tb(nx):'<p class="nt">Нет объявленных выплат.</p>'}<h3 class="s">История дивидендов</h3>${tb(hs)}`:dm+'<p class="nt">Для этого учебного актива дивиденды не заданы.</p>'}
+ else if(S.tab==='fr')body=forest(a);else if(a.fund)body='<p class="nt">Фонд не платит дивиденды: доход копится в цене пая. Комиссия управления (TER) уже учтена в цене.</p>';else if(a.bond)body=bcoup(a);else{const tb=r=>`<table><tr><th>Дата</th><th>Выплата на одну акцию</th><th>Процентный доход</th></tr>${r.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</table>`,DD=dvRows(a),nx=DD.filter(x=>x[3]),hs=DD.filter(x=>!x[3]);
+  body=DD.length?`<h3 class="s">Ближайшие дивиденды</h3><p class="nt">Рекомендованные или утверждённые дивиденды.${dvNote(a)||' Начисление ориентировочно в течение 1–2 месяцев.'}</p>${nx.length?tb(nx):'<p class="nt">Нет объявленных выплат.</p>'}<h3 class="s">История дивидендов</h3>${tb(hs)}`:dm+'<p class="nt">Для этого учебного актива дивиденды не заданы.</p>'}
  return`<div class="hd" style="${bst(a)}"><div><h2>${a.n}<span class="tk">${a.t}</span>${(()=>{const f=(S.fav||[]).includes(a.t);return`<button class="star ${f?'on':''}" data-a="fav" data-v="${a.t}" aria-pressed="${f}" aria-label="${f?'Убрать из избранного':'Добавить в избранное'}" title="${f?'Убрать из избранного':'Добавить в избранное'}">${f?'★':'☆'}</button>${f?'<span class="fvl">В избранном</span>':''}`})()}</h2><small>Сектор</small><small>${a.s}</small></div>${lgt(a)}<div class="pcd"><small>${P(a.p)}${evTag(a)}${a.bond?' ('+fm(a.p/a.bond.nom*100,1)+'% от номинала)':' · лот '+a.l+' шт.'}</small><button class="buy" data-a="buy">Купить</button>${S.ports.some(p=>p.h[a.t])?'<button class="buy sl" data-a="sell">Продать</button>':''}</div></div>${posStrip(a)}<div class="tb">${[['ov','Обзор'],['fr','Нора 🕳️'],['k',a.bond?'Условия':'Показатели'],['dv',a.bond?'Купоны':'Дивиденды']].map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div>${body}`}
 const cy=a=>a.bond.cpn*2/a.p*100,ty=a=>{const B=a.bond;return((B.cpn*B.n+B.nom-a.p)/a.p)/(B.n/2)*100};
 const bnote=a=>`<h3 class="s">${L2('Как работает облигация','How a bond works')}</h3><p>${L2(`Вы покупаете её по текущей цене (${R(a.p)}). Каждый период эмитент платит вам купон ${R(a.bond.cpn)}, а после ${a.bond.n}-го купона возвращает номинал ${R(a.bond.nom)}. Продать облигацию можно и раньше, но по рыночной цене. Как и на бирже, на графике показана «чистая» цена без накопленного купона: она колеблется возле номинала (${R(a.bond.nom)}) на доли процента, не рвётся вверх-вниз, а к концу срока подтягивается к номиналу. Купоны приходят отдельно и в цене не видны.`,`You buy it at the current price (${R(a.p)}). Each period the issuer pays you a coupon of ${R(a.bond.cpn)}, and after coupon number ${a.bond.n} it returns the par value of ${R(a.bond.nom)}. You can sell the bond earlier, but at the market price. As on a real exchange, the chart shows the “clean” price without accrued coupon: it moves around par (${R(a.bond.nom)}) by fractions of a percent, does not jump up and down, and is pulled back to par toward maturity. Coupons arrive separately and are not visible in the price.`)}</p>`;
@@ -2168,8 +2648,8 @@ const acts={
  tu:()=>{const p=S.ports.find(x=>x.id===S.sel),v=Math.floor(+$('#tu').value);if(!p)return;if(!(v>=1&&v<=1e9)||p.init+v>1e9){$('#er').textContent='Введите сумму от 1 до 1 000 000 000 ₽ (всего в портфеле не больше 1 млрд)';return}p.cash=Math.round((p.cash+v)*100)/100;p.init+=v;p.ev.unshift({t:'',lots:0,amt:v,d:Date.now(),k:'d'});(p.vh=p.vh||[]).push([Date.now(),Math.round(val(p)*100)/100]);flg('top');save();render();close();note('Портфель «'+p.name+'» пополнен на '+R(v))},
  rq:v=>{const q=v.split('|');(S.rq=S.rq||{})[q[0]]=+q[1];save();render()},rqr:()=>{S.rq={};save();render()},newp:()=>{T={};nameM(false)},selp:v=>{S.sel=+v;S.view='port';save();render()},exch:()=>{S.view='ex';save();render()},
  asset:v=>{S.asset=v;S.view='ex';S.tab='ov';save();render()},tab:v=>{S.tab=v;if(v==='k')flg('tk');if(v==='dv')flg('tdv');save();render()},per:v=>{S.per=v;save();render()},mode:v=>{S.mode=v;if(v==='c')flg('cdl');save();render()},
- nm:()=>{T.name=$('#mn').value.trim()||'Портфель '+(S.ports.length+1);open('<h3>Введите бюджет (в рублях)</h3><input id="mb" type="number" min="1"'+(S.ports.length?'':' max="10000"')+' inputmode="numeric" placeholder="₽">'+(S.ports.length?'':'<p class="nt">Для старта можно внести не больше 10 000 ₽. Позже портфель можно пополнить.</p>')+'<div class="er" id="er"></div><button class="btn" data-a="bg">Ввести</button>',cx())},
- bg:()=>{const v=Math.floor(+$('#mb').value);if(!(v>=1&&v<=1e9)){$('#er').textContent='Введите сумму от 1 до 1 000 000 000 ₽';return}if(!S.ports.length&&v>10000){$('#er').textContent='На старте можно внести не больше 10 000 ₽';return}S.ports.push({id:Date.now(),name:T.name,init:v,cash:v,h:{},ev:[],m:{},t0:Date.now(),vh:[[Date.now(),v]]});save();render();close();if(OB===3)setTimeout(obFin,0)},
+ nm:()=>{T.name=$('#mn').value.trim()||'Портфель '+(S.ports.length+1);open('<h3>Введите бюджет (в рублях)</h3><input id="mb" type="number" min="1"'+(S.ports.length||window.IG_DEMO?'':' max="10000"')+' inputmode="numeric" placeholder="₽">'+(S.ports.length||window.IG_DEMO?'':'<p class="nt">Для старта можно внести не больше 10 000 ₽. Позже портфель можно пополнить.</p>')+'<div class="er" id="er"></div><button class="btn" data-a="bg">Ввести</button>',cx())},
+ bg:()=>{const v=Math.floor(+$('#mb').value);if(!(v>=1&&v<=1e9)){$('#er').textContent='Введите сумму от 1 до 1 000 000 000 ₽';return}if(!S.ports.length&&v>10000&&!window.IG_DEMO){$('#er').textContent='На старте можно внести не больше 10 000 ₽';return}S.ports.push({id:Date.now(),name:T.name,init:v,cash:v,h:{},ev:[],m:{},t0:Date.now(),vh:[[Date.now(),v]]});save();render();close();if(OB===3)setTimeout(obFin,0)},
  buy:()=>{const a=ast(S.asset);if(a&&!sim(a)&&!a.live)return note('Нет цены с Мосбиржи, покупка недоступна');S.ports.length?pickM():nameM(true)},pk:()=>{T.bp=+document.querySelector('input[name=pp]:checked').value;T.lots=1;T.tp=0;T.px=0;buyM()},
  lm:()=>{T.lots=Math.max(1,T.lots-1);buyM()},lp:()=>{T.lots=Math.min(99,T.lots+1);buyM()},
  do:()=>{if(!(T.lots>=1))return;const a=ast(S.asset),p=S.ports.find(x=>x.id===T.bp),c=Math.round(T.lots*a.l*a.p*100)/100;if(T.tp)return addOrder('b');if(c>p.cash)return;p.cash=Math.round((p.cash-c)*100)/100;p.h[a.t]=(p.h[a.t]||0)+T.lots;flg('buy');if(a.bond)(p.bd=p.bd||[]).push({t:a.t,lots:T.lots,at:Date.now(),paid:0});p.ev.unshift({t:a.t,lots:T.lots,amt:c,d:Date.now()});S.sel=p.id;S.view='port';save();render();close()},
@@ -2245,7 +2725,7 @@ document.addEventListener('change',e=>{if(e.target.name==='pp'){const p=S.ports.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').dataset.c)close();if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='radio'&&!$('#ov').hidden){const b=$('#ov .btn');if(b)b.click()}});
 let dn=0;addEventListener('pointerdown',()=>{dn=1},true);addEventListener('pointerup',()=>setTimeout(()=>{dn=0},60),true);addEventListener('pointercancel',()=>{dn=0},true);
 function tick(){
- applyMx();const bc=bonds()|loans()|banks()|taxes();const nw=achCheck();if(document.hidden||dn||!$('#ov').hidden||!S.ports.length){if(bc)save();return}
+ applyMx();const bc=bonds()|loans()|banks()|divs()|taxes();const nw=achCheck();if(document.hidden||dn||!$('#ov').hidden||!S.ports.length){if(bc)save();return}
  S.px=S.px||{};
  A.forEach(a=>{if(a.bond){a.p=bprice(a,Date.now());S.px[a.t]=a.p;if(SER[a.t])SER[a.t][N-1]=a.p;return}if(a.fund){a.p=fundPrice(a,Date.now());S.px[a.t]=a.p;if(SER[a.t])SER[a.t][N-1]=a.p;return}});
  const f=document.activeElement,k=f&&f.dataset&&f.dataset.a?`[data-a="${f.dataset.a}"]${f.dataset.v?`[data-v="${f.dataset.v}"]`:''}`:'';
@@ -2257,7 +2737,7 @@ const MXB=()=>{try{const v=localStorage.getItem('sim-moex-base');if(v&&/^https:\
 const MXF=['LAST','LCURRENTPRICE','MARKETPRICE','WAPRICE','LCLOSEPRICE','CLOSEPRICE'],MXP=['PREVPRICE','PREVWAPRICE','PREVLEGALCLOSEPRICE'];
 const mxPick=(c,row)=>{for(const k of MXF){const i=c.indexOf(k);if(i>=0){const v=+row[i];if(v>0)return v}}return 0};
 const mxPrev=(c,row)=>{for(const k of MXP){const i=c.indexOf(k);if(i>=0){const v=+row[i];if(v>0)return v}}return 0};
-async function mxJson(url,ms){
+async function mxJson0(url,ms){
  let e;
  for(let i=0;i<2;i++){
   try{
@@ -2268,6 +2748,19 @@ async function mxJson(url,ms){
   }catch(x){e=(x&&x.name==='TypeError')?new Error('нет связи с ISS (сеть, сертификат, блокировка из-за рубежа или CORS; браузер причину не сообщает)'):x}
  }
  throw e
+}
+const MXPROXY='https://ksmnisogxmkwxsqlbxmx.supabase.co/functions/v1/moex/';
+let mxBadUntil=0;
+/* прямой запрос к ISS; если сеть/сертификат не пускают — через наш прокси (там сертификат Минцифры). Свой адрес sim-moex-base имеет приоритет */
+async function mxJson(url,ms){
+ const base='https://iss.moex.com/iss/';
+ if(url.indexOf(base)!==0)return mxJson0(url,ms);
+ const via=()=>mxJson0(MXPROXY+url.slice(base.length),ms);
+ if(mxBadUntil>Date.now()){try{return await via()}catch(e){mxBadUntil=0}}
+ try{return await mxJson0(url,ms)}catch(e){
+  if(!(e&&/нет связи|abort|timeout/i.test(String(e.message||e.name))))throw e;
+  try{const r=await via();mxBadUntil=Date.now()+10*60*1000;return r}catch(e2){throw e}
+ }
 }
 async function getLast(ticker){
  const _a=ast(ticker),j=await mxJson(MXB()+''+((_a&&_a.mk)||'engines/stock/markets/shares/boards/TQBR/securities/'+encodeURIComponent(ticker))+'.json?iss.meta=off&iss.only=marketdata,securities');
@@ -2285,6 +2778,75 @@ async function getBatch(list){
  m.data.forEach(r=>{const t=r[mi];if(list.indexOf(t)<0)return;const v=mxPick(m.columns,r);if(v>0)px[t]=v});
  if(sc){const si=sc.columns.indexOf('SECID');if(si>=0)sc.data.forEach(r=>{const t=r[si];if(list.indexOf(t)<0)return;const v=mxPrev(sc.columns,r);if(v>0)pv[t]=v})}
  return{px,pv}
+}
+
+/* ===== дивиденды с Мосбиржи: история, ближайшие выплаты и зачисление на портфель ===== */
+const DVK='sim-divs-v2:',DV={},DVP={},DVE={};let DVALL=0;
+const dvReal=a=>a&&!a.bond&&!a.fund&&!a.demo;
+async function dvLoad(t){
+ let old=null;try{old=JSON.parse(localStorage.getItem(DVK+t)||'null')}catch(e){}
+ if(old&&Date.now()-old.at<6*36e5)return old.r;
+ try{
+  const j=await mxJson(MXB()+'securities/'+encodeURIComponent(t)+'/dividends.json?iss.meta=off&iss.only=dividends',10000);
+  const d=j&&j.dividends;if(!d||!d.columns)throw new Error('MOEX: нет данных о дивидендах');
+  const ix=n=>d.columns.indexOf(n),a=ix('registryclosedate'),v=ix('value'),c=ix('currencyid');
+  const r=(d.data||[]).map(x=>({reg:String(x[a]||'').slice(0,10),v:+x[v],c:c>=0?x[c]:'SUR'})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.reg)&&x.v>0&&(x.c==='SUR'||x.c==='RUB'||!x.c)).map(x=>({reg:x.reg,v:x.v}));
+  try{localStorage.setItem(DVK+t,JSON.stringify({at:Date.now(),r}))}catch(e){}
+  return r
+ }catch(e){if(old&&old.r)return old.r;throw e}
+}
+function dvEnsure(t){
+ if(DV[t]||(DVP[t]&&DVP[t]>Date.now()))return Promise.resolve();
+ DVP[t]=Date.now()+5*60*1000;
+ const here=()=>S.view==='ex'&&S.asset===t&&S.tab==='dv';
+ return dvLoad(t).then(r=>{DV[t]=r;delete DVE[t];if(here())render()}).catch(()=>{DVE[t]=1;if(here())render()})
+}
+function dvAll(){
+ if(DVALL>Date.now())return;DVALL=Date.now()+6*36e5;
+ (async()=>{for(const a of A){if(!dvReal(a))continue;await dvEnsure(a.t);await new Promise(r=>setTimeout(r,250))}if(S.view==='cal')render()})()
+}
+const dvTodayIso=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+const dvRu=iso=>iso.split('-').reverse().join('.');
+const dvPayTs=reg=>{const [y,m,d]=reg.split('-').map(Number);return new Date(y,m-1,d+10,12).getTime()};
+function dvRows(a){
+ if(!dvReal(a))return a.d||[];
+ dvEnsure(a.t);const r=DV[a.t];if(!r||!r.length)return a.d||[];
+ const td=dvTodayIso();
+ return r.slice().sort((x,y)=>x.reg<y.reg?1:-1).map(x=>{const up=x.reg>=td;return[dvRu(x.reg),R(x.v),up&&a.p>0?fm(x.v/a.p*100,1)+'%':'—',up?1:0]})
+}
+function dvNote(a){
+ if(!dvReal(a))return'';
+ const pay=L2(' Если вы владели акцией до закрытия реестра (покупка не позже предыдущего рабочего дня), выплата зачислится на портфель автоматически примерно через 10 дней, налог учтётся в НДФЛ.',' If you held the share before the record date (bought no later than the previous business day), the payout is credited to the portfolio automatically about 10 days later, income tax is accounted for.');
+ if(DV[a.t]&&DV[a.t].length)return L2(' Источник: Мосбиржа (ISS), даты — закрытие реестра.',' Source: Moscow Exchange (ISS), dates are record dates.')+pay;
+ if(DVE[a.t])return L2(' Нет связи с Мосбиржей: показан сохранённый снимок данных.',' No connection to the Moscow Exchange: showing a saved snapshot.');
+ return''
+}
+function dvShares(p,t,reg){
+ const a=ast(t),q=reg.split('-').map(Number);
+ let c=new Date(q[0],q[1]-1,q[2]-1);while(c.getDay()===0||c.getDay()===6)c.setDate(c.getDate()-1);
+ const cut=new Date(c.getFullYear(),c.getMonth(),c.getDate()+1).getTime();
+ let n=0;for(const e of p.ev||[]){if(e.t!==t||e.d>=cut)continue;if(!e.k)n+=e.lots;else if(e.k==='s')n-=e.lots}
+ return Math.max(0,n)*a.l
+}
+function divs(){
+ let ch=0;const now=Date.now();
+ S.ports.forEach(p=>Object.keys(p.h||{}).forEach(t=>{if(dvReal(ast(t)))dvEnsure(t)}));
+ for(const p of S.ports){
+  let c=0;
+  for(const t of Object.keys(p.h||{})){
+   const a=ast(t),rows=DV[t];if(!dvReal(a)||!rows)continue;
+   for(const x of rows){
+    const key=t+'|'+x.reg;
+    if(now<dvPayTs(x.reg)||(p.dvp&&p.dvp[key]))continue;
+    (p.dvp=p.dvp||{})[key]=1;c=1;
+    const sh=dvShares(p,t,x.reg),amt=Math.round(sh*x.v*100)/100;if(!(amt>0))continue;
+    p.cash=Math.round((p.cash+amt)*100)/100;p.ev.push({t,lots:sh/a.l,amt,d:dvPayTs(x.reg),k:'c',dv:1});
+    note(L2('Дивиденды ','Dividends ')+a.n+': +'+R(amt))
+   }
+  }
+  if(c){p.ev.sort((x,y)=>y.d-x.d);ch=1}
+ }
+ return ch
 }
 /* ===== Курс «Основы инвестирования» и калькуляторы ===== */
 const pc=(a,b)=>{let r='';for(let i=0;i<Math.max(a.length,b.length);i++)r+=`<tr><td>${a[i]||''}</td><td>${b[i]||''}</td></tr>`;return`<table class="tx"><tr><th>Плюсы</th><th>Минусы</th></tr>${r}</table>`};
@@ -3038,7 +3600,7 @@ const XPF=i=>IG.levels.xpAt(i); // v0.46: шаги растут линейно: 
 const LV=IG.levels.NAMES.map((n,i)=>[XPF(i),n]);
 const LVR=IG.levels.NAMES.map((n,i)=>IG.levels.split(i).lv); /* F-токены за достижение уровня */
 /* новые достижения под уровни 4–7 */
-const trN=()=>allEv().filter(e=>e.t&&(!e.k||e.k==='s')).length,totV=()=>S.ports.reduce((a,p)=>a+val(p),0),hldN=()=>new Set(S.ports.flatMap(p=>Object.keys(p.h||{}))).size,evN=k=>allEv().filter(e=>e.k===k).length;
+const trN=()=>allEv().filter(e=>e.t&&(!e.k||e.k==='s')).length,totV=()=>S.ports.reduce((a,p)=>a+val(p),0),hldN=()=>new Set(S.ports.flatMap(p=>Object.keys(p.h||{}))).size,evN=k=>allEv().filter(e=>e.k===k&&!e.dv).length;
 ACH.push(
  {id:'tr100',g:'s',ico:'💼',t:'Сотня сделок',d:'Совершите 100 сделок покупки или продажи.',pts:50,ok:()=>trN()>=100},
  {id:'tr250',g:'s',ico:'🏭',t:'Конвейер',d:'Совершите 250 сделок покупки или продажи.',pts:80,ok:()=>trN()>=250},
@@ -3372,6 +3934,13 @@ function avHTML(sz){
  return`<span class="pa" style="${st}"><img src="data:image/webp;base64,${MS.av[MS.av[a.k]?a.k:'hips']}" alt=""></span>`}
 function meHTML(){const L=lvl(achPts());return`${avHTML(44)}<span><b>${E(nick())}${typeof tagH==='function'?tagH():''}${bgdH()}</b><small>${(S.pf&&S.pf.name)?E(S.pf.name)+' · ':''}${achPts()} очк. · 🪙 ${S.ftok||0}</small></span>`}
 function meUpd(){const m=document.querySelector('.me');if(m)m.innerHTML=meHTML()}
+/* мост для облачного слоя (профили, друзья, клубы): только чтение и безопасные записи */
+window.IGB={
+ me(){try{const L=lvl(achPts()),a=(S.pf&&S.pf.av)||{t:'m',k:'hips'};return{nick:nick(),bio:String((S.pf&&S.pf.bio)||'').slice(0,200),av:a.t==='e'?'e:'+String(a.v||'🦊').slice(0,4):'m:'+(a.t==='m'?a.k:'hips'),lvl:L.n,li:L.i+1,pts:achPts(),ach:ACH.filter(x=>S.ach&&S.ach[x.id]).length,tag:(S.pf&&S.pf.tag)||''}}catch(e){return null}},
+ av(k){try{const o=MS.av,x=Object.prototype.hasOwnProperty.call(o,k)?o[k]:o.hips;return typeof x==='string'?x:''}catch(e){return''}},
+ setTag(t){try{pfd().tag=Array.from(String(t||'')).slice(0,5).join('');save();meUpd();render()}catch(e){}},
+ act(n){try{if(acts[n])acts[n]()}catch(e){}}
+};
 function achAll(){
  const l=ACH.slice().sort((a,b)=>(S.ach[b.id]?1:0)-(S.ach[a.id]?1:0));
  return`<div class="ag">${l.map(a=>{const d=S.ach[a.id];return`<div class="ac ${d?'':'lk'}"><div class="ai" aria-hidden="true">${d?a.ico:'🔒'}</div><div><b>${a.t}</b><small>${a.d}</small><small>${d?'Открыто '+new Date(d).toLocaleDateString('ru-RU')+' · +'+a.pts+' очк.':'+'+a.pts+' очк.'}</small>${d?`<button class="pr2" style="margin-top:6px;padding:4px 10px;font-size:13px" data-a="bdg" data-v="${a.id}" aria-pressed="${(S.pf&&S.pf.badge)===a.id}">${(S.pf&&S.pf.badge)===a.id?L2('📌 Закреплено · снять','📌 Pinned · unpin'):L2('📌 Закрепить как бейдж','📌 Pin as badge')}</button>`:''}</div></div>`}).join('')}</div>`}
@@ -3444,7 +4013,7 @@ const fmtD=s=>{const d=new Date(s+'T00:00:00');return L2(d.getDate()+' '+MONG[d.
 function parseRu(s){const m=/(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i.exec(s||'');if(!m)return null;const k=MRU[m[2].toLowerCase().slice(0,3)];return k===undefined?null:new Date(+m[3],k,+m[1])}
 function calEvents(){
  const ev=CAL.map(e=>({...e}));
- A.forEach(a=>(a.d||[]).forEach(x=>{const dt=parseRu(x[0]);if(dt)ev.push({d:iso(dt),k:'div',t:L2('Дивиденды: '+a.n,'Dividends: '+a.n),n:L2(x[1]+' на акцию'+(x[2]&&x[2]!=='—'?', доходность '+x[2]:'')+'. В источнике: '+x[0],x[1]+' per share'+(x[2]&&x[2]!=='—'?', yield '+x[2]:'')+'. Source: '+ruD(x[0])),tk:a.t,auto:1})}));
+ dvAll();A.forEach(a=>(DV[a.t]&&DV[a.t].length?[]:(a.d||[])).forEach(x=>{const dt=parseRu(x[0]);if(dt)ev.push({d:iso(dt),k:'div',t:L2('Дивиденды: '+a.n,'Dividends: '+a.n),n:L2(x[1]+' на акцию'+(x[2]&&x[2]!=='—'?', доходность '+x[2]:'')+'. В источнике: '+x[0],x[1]+' per share'+(x[2]&&x[2]!=='—'?', yield '+x[2]:'')+'. Source: '+ruD(x[0])),tk:a.t,auto:1})}));A.forEach(a=>(DV[a.t]||[]).forEach(x=>{ev.push({d:x.reg,k:'div',t:L2('Дивиденды: '+a.n,'Dividends: '+a.n),n:L2(R(x.v)+' на акцию, закрытие реестра. Источник: Мосбиржа','Per share: '+R(x.v)+', record date. Source: Moscow Exchange'),tk:a.t,auto:1})}));
  if(CAL_DEMO){const b=new Date();const add=n=>iso(new Date(b.getFullYear(),b.getMonth(),b.getDate()+n));
   ev.push({d:add(3),k:'ipo',t:L2('Учебное IPO «Тест-Эмитент»','Educational IPO “Test Issuer”'),n:L2('Пример записи: так будет выглядеть первичное размещение','Sample entry: this is how an initial public offering will look'),demo:1},{d:add(8),k:'spo',t:L2('Учебное SPO «Тест-Эмитент»','Educational SPO “Test Issuer”'),n:L2('Пример записи: допэмиссия акций','Sample entry: an additional share issue'),demo:1},{d:add(12),k:'div',t:L2('Учебные дивиденды «Тест-Эмитент»','Educational dividends “Test Issuer”'),n:L2('Пример записи: дата отсечки и размер выплаты','Sample entry: record date and payment amount'),demo:1},{d:add(12),k:'oth',t:L2('Учебное событие','Educational event'),n:L2('Пример записи типа «Другое»','Sample entry of the “Other” type'),demo:1})}
  return ev.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0)}
@@ -3599,7 +4168,7 @@ function obook(a){
   pv=x=>FXON()?fm(x/FXR(),FXON()&&a.p/FXR()<100?3:2):fm(x,2),
   row=(x,c)=>`<div class="obr ${c}"><i style="width:${x.v/mx*100}%"></i><span>${pv(x.p)}</span><span>${x.v}</span><span>${R(Math.round(x.v*a.l*x.p))}</span></div>`;
  return`<div class="ob"><div class="obt"><b>${L2('Стакан','Order book')}</b><span class="nt">${L2('учебный: смоделирован вокруг текущей цены','educational: simulated around the current price')}</span></div><div class="obh"><span>${L2('Цена','Price')}</span><span>${L2('Лоты','Lots')}</span><span>${L2('Сумма','Amount')}</span></div>${as.slice().reverse().map(x=>row(x,'a')).join('')}<div class="obm"><b>${P(a.p)}</b><span class="nt">${L2('Спред','Spread')} ${pv(sp)} (${fm(sp/a.p*100,2)}%)</span></div>${bd.map(x=>row(x,'b')).join('')}<div class="obs"><div class="sbar" role="img" aria-label="${L2('Покупатели','Buyers')} ${pb}%, ${L2('продавцы','sellers')} ${100-pb}%"><i style="width:${pb}%;background:var(--up)"></i><i style="width:${100-pb}%;background:var(--dn)"></i></div><div class="obl"><span class="up">${L2('Покупатели','Buyers')} ${pb}%</span><span class="dn">${L2('Продавцы','Sellers')} ${100-pb}%</span></div></div></div>`}
-const forest=a=>`<div class="fr"><div class="fri" aria-hidden="true">🕳️</div><h3 class="s" style="margin-top:8px">${L2('Нора','Burrow')} · ${a.n}</h3><p>${L2('Здесь будет чат инвесторов по активу «'+a.n+'». Обсуждайте идеи, делитесь мнением и задавайте вопросы.','An investor chat for '+a.n+' will live here. Discuss ideas, share opinions and ask questions.')}</p><p class="nt">${L2('Чат появится в одном из ближайших обновлений.','The chat will arrive in an upcoming update.')}</p><div class="frc"><input disabled aria-label="${L2('Сообщение','Message')}" placeholder="${L2('Написать сообщение…','Write a message…')}"><button class="buy" disabled>${L2('Отправить','Send')}</button></div></div>`;
+const forest=a=>`<div class="fr" id="igc-bur" data-t="${a.t}" data-n="${E(a.n)}"><div class="fri" aria-hidden="true">🕳️</div><h3 class="s" style="margin-top:8px">${L2('Нора','Burrow')} · ${a.n}</h3><p class="igc-bn">${L2('Войдите в аккаунт с интернетом, чтобы голосовать и писать в Норе.','Sign in online to vote and chat in the Burrow.')}</p></div>`;
 const bdAge=s=>{const d=new Date(s+'T00:00:00'),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a};
 const bdTxt=s=>{if(!s)return'';const a=bdAge(s),m=a%10,t=a%100,w=m===1&&t!==11?'год':m>=2&&m<=4&&(t<12||t>14)?'года':'лет';return L2('Возраст: '+a+' '+w,'Age: '+a)};
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{
@@ -3855,7 +4424,7 @@ function taxHTML(p){
   hist=st.rows.filter(r=>r.closed&&(r.trades||r.coupons||r.paid)).slice(-5).reverse();
  return`<div class="cd w2" style="min-height:0"><h4 style="margin:0 0 4px">🧾 ${L2('НДФЛ','Income tax')} ${rt} · ${L2('период','period')} ${taxLbl(p,c.k)}</h4><span class="nt">${L2('База = сальдо прибыли и убытков по закрытым сделкам (FIFO) + купоны. Убыток уменьшает базу и переносится на следующие периоды. Налог удерживается при выводе денег и досчитывается по итогам периода.','Base = net of profits and losses on closed trades (FIFO) + coupons. A loss reduces the base and carries forward. Tax is withheld on withdrawals and trued up at the end of the period.')}</span><div class="gr2" style="margin-top:8px">`
   +rw(L2('Сальдо по сделкам','Net trading result'),sv(c.trades),cl(c.trades))
-  +rw(L2('Купоны','Coupons'),sv(c.coupons),cl(c.coupons))
+  +rw(L2('Купоны и дивиденды','Coupons and dividends'),sv(c.coupons),cl(c.coupons))
   +(c.offset?rw(L2('Убыток зачтён в купоны','Loss offset against coupons'),R(c.offset)):'')
   +(c.carryUsed?rw(L2('Убыток прошлых периодов в зачёт','Prior-period losses applied'),R(c.carryUsed)):'')
   +rw(L2('Налоговая база','Taxable base'),R(c.base))
@@ -3926,7 +4495,7 @@ function topCheck(v){
  if(v>i.left)return L2('Суточный лимит '+R(TOPUP.lim)+', осталось ','Daily limit '+R(TOPUP.lim)+', left ')+R(i.left);return''}
 function topDone(v){const t=S.tpl=S.tpl||{last:0,w0:0,sum:0},now=Date.now();t.last=now;if(!t.w0)t.w0=now;t.sum=rd2(t.sum+v)}
 function topBox(){const i=topInfo();
- if(TOPUP.lim>=1e9)return`<div id="tucd" style="text-align:left;font-size:14px;color:#333;margin:-8px 0 12px"><b>${L2('Пополнение без ограничений','Top-ups are unlimited')}</b> · ${L2('вам есть 18 лет','you are 18+')}</div>`;
+ if(TOPUP.lim>=1e9)return`<div id="tucd" style="text-align:left;font-size:14px;color:#333;margin:-8px 0 12px"><b>${L2('Пополнение без ограничений','Top-ups are unlimited')}</b> · ${window.IG_DEMO?L2('демо-режим','demo mode'):L2('вам есть 18 лет','you are 18+')}</div>`;
  return`<div id="tucd" style="text-align:left;font-size:14px;color:#333;margin:-8px 0 12px">${L2('Лимит пополнения в сутки','Daily top-up limit')}: <b>${R(TOPUP.lim)}</b> · ${L2('осталось','left')}: <b>${R(i.left)}</b>${i.reset?'':''}<br>${i.wait>0?L2('Следующее пополнение через ','Next top-up in ')+'<b>'+tfm(i.wait)+'</b>':'<b>'+L2('Пополнение доступно','Top-up available')+'</b>'}</div>`}
 setInterval(()=>{const el=$('#tucd');if(!el||$('#ov').hidden)return;const i=topInfo();el.outerHTML=topBox();const b=$('#ov [data-a=tu]');if(b)b.disabled=i.wait>0||i.left<1},1000);
 Object.assign(acts,{
@@ -3997,9 +4566,9 @@ function feedItems(){
 function feedView(){
  $('#M').innerHTML=`<button class="bx" data-a="exch">${L2('На биржу','To the exchange')}</button>`;
  const it=feedItems();
- $('#X').innerHTML=`<div class="hd"><div><h2>${L2('Лента','Feed')}</h2><small>${L2('Ваши записи, сделки и достижения. Данные хранятся только в этом браузере','Your posts, trades and achievements. Data stays in this browser')}</small></div></div>
-<div class="fpost" style="margin-top:12px"><input id="fpi" type="text" maxlength="200" placeholder="${L2('Что нового? Напишите запись','What’s new? Write a post')}" aria-label="${L2('Новая запись','New post')}"><button class="btn" data-a="fpub" style="width:auto">${L2('Опубликовать','Post')}</button></div>
-<div class="wipb" role="status"><span aria-hidden="true">🚧</span><div><b>${L2('События в разработке','Events are under development')}</b><small>${L2('Скоро здесь появятся новости и события','News and events will appear here soon')}</small></div></div>`}
+ $('#X').innerHTML=`<div class="hd"><div><h2>${L2('Лента','Feed')}</h2><small>${L2('Записи видят все игроки. Ваша активность ниже видна только вам','Posts are public to all players. Your activity below is only visible to you')}</small></div></div>
+<div id="igc-feed"></div>
+<h3 class="s" style="margin-top:22px">${L2('Моя активность','My activity')}</h3><div class="igc-act">${it.slice(0,30).map(x=>`<div><span aria-hidden="true">${x.i}</span><span>${x.t}</span><small>${new Date(x.d).toLocaleDateString()}</small></div>`).join('')||`<p class="nt">${L2('Пока пусто: купите бумагу или получите достижение.','Nothing yet: buy an asset or earn an achievement.')}</p>`}</div>`}
 function feedPub(){const i=$('#fpi'),t=i&&i.value.trim();if(!t)return;(S.feed=S.feed||[]).unshift({d:Date.now(),t:t.slice(0,200)});S.feed.length=Math.min(S.feed.length,100);save();render()}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fpi'){e.preventDefault();feedPub()}else if(e.key==='Enter'&&(e.target.id==='lku'||e.target.id==='lkt')){e.preventDefault();acts.lka()}});
 Object.assign(acts,{
