@@ -1844,8 +1844,24 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     if (!subtle) return { net: true };
     try {
       var cp = await captcha('register'); if (cp === false) return { err: 1, msg: t('captcancel') };
-      var rb = { email: await emailOf(raw), password: await derive(raw, pw), data: { nick: raw } }; if (cp) rb.gotrue_meta_security = { captcha_token: cp };
-      var j = await api('/auth/v1/signup', { method: 'POST', timeout: 15000, body: rb });
+      var em = await emailOf(raw), dv = await derive(raw, pw), j;
+      if (cp && cp.srv) {                                    // регистрация через сервер с проверкой картинки
+        try { await api('/functions/v1/register', { method: 'POST', timeout: 20000, body: { action: 'signup', id: cp.id, answer: cp.answer, email: em, password: dv, nick: raw, hp: '' } }) }
+        catch (e) {
+          var why = e.message || '';
+          if (e.status === 409) return { err: 1, taken: 1, msg: t('taken') };
+          if (e.status === 429) return { err: 1, msg: t('capttoomany') };
+          if (/Картинка устарела/.test(why)) return { err: 1, msg: t('captold') };
+          if (/Неверные символы|уже использована|Ошибка проверки/.test(why)) return { err: 1, msg: t('captwrong') };
+          if (/недоступен|зарезервирован/i.test(why)) return { err: 1, msg: t('resv2') };
+          if (isNet(e)) return { net: true };
+          return { err: 1, msg: t('cfg') + ': ' + why };
+        }
+        j = await api('/auth/v1/token?grant_type=password', { method: 'POST', timeout: 15000, body: { email: em, password: dv } });
+        adopt(j, raw); return { ok: true };
+      }
+      var rb = { email: em, password: dv, data: { nick: raw } }; if (cp) rb.gotrue_meta_security = { captcha_token: cp };
+      j = await api('/auth/v1/signup', { method: 'POST', timeout: 15000, body: rb });
       if (j && j.access_token && j.user) { adopt(j, raw); return { ok: true } }
       return { err: 1, msg: t('confirm') };
     } catch (e) {
@@ -1875,15 +1891,15 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   /* ---------- синхронизация прогресса ---------- */
   var setLM = function (k, ts) { var m = jget(LMK, {}); m[k] = ts; jset(LMK, m) };
   var getLM = function (k) { return jget(LMK, {})[k] || 0 };
-  var timer = null, dirty = false, blocking = false;
-  function schedule() { dirty = true; if (timer) return; timer = setTimeout(function () { timer = null; push().catch(function () {}) }, 60000) }
+  var timer = null, dirty = false, blocking = false, rev = 0;
+  function schedule() { dirty = true; rev++; if (timer) return; timer = setTimeout(function () { timer = null; push().catch(function () {}) }, 60000) }
   async function push(sk, ka) {
     sk = sk || window.IG_SAVEK; if (!cur || cur.dead || !sk) return; var raw = ls.getItem(sk); if (!raw) return;
     var data; try { data = JSON.parse(raw) } catch (e) { return }
-    var now = new Date().toISOString(); status = 'syncing'; paint();
+    var rev0 = rev, now = new Date().toISOString(); status = 'syncing'; paint();
     try {
       await capi('/rest/v1/saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { user_id: cur.uid, data: data, updated_at: now }, keepalive: !!ka && raw.length < 60000, timeout: 20000 });
-      dirty = false; lastSync = Date.now(); setLM(sk, Date.parse(now)); status = 'ok';
+      if (rev === rev0) dirty = false; lastSync = Date.now(); setLM(sk, Date.parse(now)); status = 'ok';
     } catch (e) {
       status = e.status === 400 && /check|violates/i.test(e.message) ? 'big' : (isNet(e) ? 'net' : (cur && cur.dead ? 'auth' : 'err'));
       if (!timer) timer = setTimeout(function () { timer = null; push().catch(function () {}) }, 90000);
@@ -2001,7 +2017,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       '.ic .ic-v{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}.ic .ic-v h4{margin:8px 0 2px;font-size:13px;opacity:.75;text-transform:uppercase;letter-spacing:.04em}' +
       '.ic .ic-sf{display:flex;gap:8px;margin:0}.ic .ic-sf input{flex:1}' +
       '.ic .ic-ls{display:flex;flex-direction:column;gap:6px}.ic .ic-p{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.12)}.ic .ic-p .ic-pi{flex:1;min-width:0;display:flex;flex-direction:column}.ic .ic-p small{opacity:.65;font-size:12px}.ic .ic-p .ic-ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}' +
-      '.ic .ic-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:rgba(255,153,0,.3);flex:none;font-weight:700}.ic .ic-av img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.ic .ic-m .ic-av{vertical-align:middle;margin-right:6px}.ic .ic-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:rgba(255,153,0,.3);flex:none;font-weight:700}.ic .ic-av img{width:100%;height:100%;object-fit:cover;display:block}' +
       '.ic .ic-card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.12)}.ic .ic-card b{font-size:16px}.ic .ic-tag{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,153,0,.35);font-size:12px;font-weight:700;margin-right:4px}' +
       '.ic .ic-fm{display:flex;flex-direction:column;gap:8px}.ic .ic-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
       '#igc-modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}' +
@@ -2063,7 +2079,10 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
 
   /* ---------- дополнительные тексты ---------- */
   var TX2 = {
-    admin: ['Admin', 'Admin'], resv2: ['Этот логин недоступен, выберите другой', 'This login is unavailable'], capt: ['Проверка: вы не робот', 'Human check'], captq: ['Сколько будет', 'What is'], captgo: ['Продолжить', 'Continue'], captbad: ['Неверно, попробуйте ещё раз', 'Wrong, try again'], captcancel: ['Проверка не пройдена', 'Check not passed'],
+    priv: ['Приватность профиля', 'Profile privacy'], priv_all: ['Все', 'Everyone'], priv_friends: ['Только друзья', 'Friends only'], priv_hidden: ['Скрытый', 'Hidden'],
+    privd_all: ['Все видят аватар, уровень, очки, «о себе» и бейдж', 'Everyone sees avatar, level, points, bio and badge'], privd_friends: ['Не друзья видят только ник и аватар', 'Non-friends see only nickname and avatar'], privd_hidden: ['Виден только ник', 'Only your nickname is visible'],
+    lock_friends: ['🔒 Подробности профиля видны только друзьям', '🔒 Profile details are visible to friends only'], lock_hidden: ['🔒 Игрок скрыл свой профиль', '🔒 This player has hidden their profile'], privok: ['Сохранено', 'Saved'],
+    admin: ['Admin', 'Admin'], captimg: ['Картинка с символами', 'Image with characters'], captimgq: ['Введите символы с картинки', 'Type the characters from the image'], captwrong: ['Неверные символы, попробуйте ещё раз', 'Wrong characters, try again'], captold: ['Картинка устарела, попробуйте ещё раз', 'The image expired, try again'], capttoomany: ['Слишком много регистраций с вашего адреса, попробуйте позже', 'Too many sign-ups from your address, try later'], resv2: ['Этот логин недоступен, выберите другой', 'This login is unavailable'], capt: ['Проверка: вы не робот', 'Human check'], captq: ['Сколько будет', 'What is'], captgo: ['Продолжить', 'Continue'], captbad: ['Неверно, попробуйте ещё раз', 'Wrong, try again'], captcancel: ['Проверка не пройдена', 'Check not passed'],
     ext: ['Вы переходите на сторонний сайт', 'You are leaving for an external site'], extsub: ['Мы не отвечаем за его содержимое. Не вводите там пароли, коды из СМС и данные карт.', 'We are not responsible for its content. Never enter passwords, SMS codes or card data there.'],
     extgo: ['Перейти', 'Open'], extstay: ['Остаться', 'Stay'], extbad: ['Подозрительная ссылка', 'Suspicious link'], extunk: ['Сайт не из списка проверенных.', 'This site is not on the trusted list.'],
     fl_http: ['нет шифрования (http)', 'no encryption (http)'], fl_auth: ['логин и пароль в адресе', 'credentials in the address'], fl_puny: ['«поддельные» символы в адресе', 'look-alike characters in the address'], fl_ip: ['адрес из цифр (IP)', 'raw IP address'], fl_short: ['сокращатель ссылок скрывает адрес', 'link shortener hides the address'], fl_file: ['скачивание файла', 'file download'],
@@ -2081,15 +2100,27 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   /* ---------- «вы не робот» ---------- */
   function loadScript(src, ok, bad) { var s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = bad; document.head.appendChild(s) }
   /* false = отказ; '' = пройдено без токена; строка = токен Turnstile */
-  function captcha(kind) {
-    if (!CFG.captcha && kind !== 'register') return Promise.resolve('');
+  // серверная капча (Edge Function «register»): если функция развёрнута, используем её, иначе простая проверка
+  async function srvChallenge() {
+    if (CFG.noSrv) return null;
+    try { var r = await api('/functions/v1/register', { method: 'POST', timeout: 5000, body: { action: 'challenge' } }); return r && r.id && /^data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]+$/.test(r.img || '') ? r : null } catch (e) { return null }
+  }
+  async function captcha(kind) {
+    if (!CFG.captcha && kind !== 'register') return '';
+    var ch = (kind === 'register' && !CFG.captcha) ? await srvChallenge() : null;
     return new Promise(function (res) {
       css(); var box = modal(document.getElementById('igauth')), done = false, er = el('small', { style: 'color:#d32f2f;min-height:16px' });
       box.parentNode.parentNode.style.zIndex = '2147483600';
       var fin = function (v) { if (done) return; done = true; try { box.close() } catch (e) {} res(v) };
       box.onclose = function () { fin(false) };
       box.appendChild(el('b', { text: '🛡 ' + t('capt'), style: 'font-size:17px' }));
-      if (CFG.captcha) {
+      if (ch) {
+        var img = el('img', { src: ch.img, alt: t('captimg'), style: 'display:block;margin:0 auto;border-radius:8px;max-width:100%' }),
+          inp2 = el('input', { type: 'text', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': t('captimg'), style: 'text-align:center;font-size:20px;letter-spacing:3px;text-transform:uppercase' }),
+          okb2 = btn(t('captgo'), '', function () { var v = inp2.value.trim(); if (v.length < 4) { er.textContent = t('captbad'); inp2.focus(); return } fin({ srv: 1, id: ch.id, answer: v }) });
+        inp2.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); okb2.click() } };
+        box.appendChild(el('div', { text: t('captimgq'), style: 'text-align:center' })); box.appendChild(img); box.appendChild(inp2); box.appendChild(er); box.appendChild(okb2); setTimeout(function () { inp2.focus() }, 50);
+      } else if (CFG.captcha) {
         var host = el('div'); box.appendChild(host); box.appendChild(er);
         var go = function () { try { window.turnstile.render(host, { sitekey: CFG.captcha, callback: function (tk) { fin(tk) }, 'error-callback': function () { er.textContent = t('net') } }) } catch (e) { er.textContent = t('net') } };
         if (window.turnstile) go(); else loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', go, function () { er.textContent = t('net') });
@@ -2157,15 +2188,18 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
 
   /* ---------- метки рядом с ником: Admin, бейдж, тег клуба ---------- */
   var meta = {};
-  async function loadMeta(ids) {
-    var seen = {}, need = ids.filter(function (u) { if (!uid_ok(u) || seen[u]) return false; seen[u] = 1; return !meta[u] || Date.now() - meta[u].ts > 300000 }).slice(0, 60);
+  async function loadMeta(ids, force) {
+    var seen = {}, need = ids.filter(function (u) { if (!uid_ok(u) || seen[u]) return false; seen[u] = 1; return force || !meta[u] || Date.now() - meta[u].ts > 300000 }).slice(0, 60);
     if (!need.length || !live()) return;
     try {
-      var r = await capi('/rest/v1/profiles?select=id,is_admin,badge,tag&id=in.(' + need.join(',') + ')');
-      (r || []).forEach(function (p) { meta[p.id] = { admin: !!p.is_admin, badge: String(p.badge || '').slice(0, 8), tag: String(p.tag || '').slice(0, 5), ts: Date.now() } });
+      var r = await capi('/rest/v1/rpc/profile_cards', { method: 'POST', body: { p_ids: need } });
+      (r || []).forEach(function (p) {
+        meta[p.id] = { nick: String(p.nick || ''), admin: !!p.is_admin, badge: String(p.badge || '').slice(0, 8), tag: String(p.tag || '').slice(0, 5), av: String(p.av || '').slice(0, 40), lvl: String(p.lvl || ''), li: p.li | 0, pts: p.pts | 0, ach: p.ach | 0, bio: String(p.bio || ''), created_at: p.created_at, privacy: p.privacy || 'all', locked: p.locked || '', ts: Date.now() };
+      });
       need.forEach(function (u) { if (!meta[u]) meta[u] = { ts: Date.now() } });
     } catch (e) {}
   }
+  function avOf(uid) { var m = meta[uid]; return m && m.av ? m.av : '' }
   function chipsFor(uid) {
     var m = meta[uid] || {}, out = [];
     if (cur && uid === cur.uid && cur.admin) m = { admin: true, badge: m.badge, tag: m.tag };
@@ -2295,7 +2329,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     c.msgEl = function (m) {
       var mine = cur && m.user_id === cur.uid, d = el('div', { class: 'ic-m' + (mine ? ' ic-me' : ''), 'data-id': m.id });
       var nk = el('button', { type: 'button', class: 'ic-nk', text: m.nick, title: t('prof') }); nk.onclick = function () { openProfile(m.user_id, m.nick) };
-      chipsFor(m.user_id).forEach(function (x) { d.appendChild(x) }); d.appendChild(nk); d.appendChild(el('small', { text: hhmm(m.created_at) })); d.appendChild(el('br')); d.appendChild(linkify(m.body));
+      d.appendChild(avEl(avOf(m.user_id), m.nick, 22)); chipsFor(m.user_id).forEach(function (x) { d.appendChild(x) }); d.appendChild(nk); d.appendChild(el('small', { text: hhmm(m.created_at) })); d.appendChild(el('br')); d.appendChild(linkify(m.body));
       if (mine || (cur && cur.admin)) { var x = el('button', { type: 'button', class: 'ic-a', text: '🗑', title: t('rm'), 'aria-label': t('rm') }); x.onclick = function () { c.del(m.id) }; d.appendChild(x) }
       if (!mine) { var r = el('button', { type: 'button', class: 'ic-a', text: '⚑', title: t('rep'), 'aria-label': t('rep') }); r.onclick = function () { openReport('message', m.id) }; d.appendChild(r) }
       return d;
@@ -2349,7 +2383,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     var rows = await capi('/rest/v1/friends?select=a,b,status&limit=300') || [], ids = {};
     rows.forEach(function (r) { ids[r.a === cur.uid ? r.b : r.a] = 1 });
     var list = Object.keys(ids).filter(uid_ok), pr = {};
-    if (list.length) (await capi('/rest/v1/profiles?select=id,nick,av,lvl,li&id=in.(' + list.join(',') + ')') || []).forEach(function (p) { pr[p.id] = p });
+    if (list.length) { await loadMeta(list, true); list.forEach(function (u) { var m = meta[u]; if (m && m.nick) pr[u] = { id: u, nick: m.nick, av: m.av, lvl: m.lvl, li: m.li } }) }
     var n = { ts: Date.now(), friends: [], inc: [], out: [] };
     rows.forEach(function (r) {
       var other = r.a === cur.uid ? r.b : r.a, p = pr[other] || { id: other, nick: '?' };
@@ -2380,11 +2414,12 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   function friendsView(host) {
     var v = el('div', { class: 'ic-v' }), inp = el('input', { type: 'text', maxlength: '20', placeholder: t('srch'), 'aria-label': t('srch') });
     var go = el('button', { type: 'submit', class: 'ic-bt', text: t('find') }), sf = el('form', { class: 'ic-sf' }, [inp, go]), res = el('div', { class: 'ic-ls' }), lists = el('div', { class: 'ic-ls' });
-    v.appendChild(sf); v.appendChild(res); v.appendChild(lists); host.appendChild(v); refCard(v);
+    v.appendChild(sf); v.appendChild(res); v.appendChild(lists); host.appendChild(v); privacyCtl(v); refCard(v);
     sf.onsubmit = async function (e) {
       e.preventDefault(); var q = inp.value.trim().replace(/[*%,()\\]/g, ''); if (q.length < 2) return; res.textContent = '…';
       try {
-        var rows = await capi('/rest/v1/profiles?select=id,nick,av,lvl&nick=ilike.' + encodeURIComponent(q + '*') + '&limit=10'); res.textContent = '';
+        var rows = await capi('/rest/v1/profiles?select=id,nick&nick=ilike.' + encodeURIComponent(q + '*') + '&limit=10'); res.textContent = '';
+        await loadMeta((rows || []).map(function (p) { return p.id }), true); (rows || []).forEach(function (p) { var m = meta[p.id] || {}; p.av = m.av; p.lvl = m.lvl });
         if (!rows || !rows.length) res.appendChild(el('div', { class: 'ic-e', text: t('nores') }));
         (rows || []).forEach(function (p) { res.appendChild(personRow(p)) });
       } catch (er) { res.textContent = errText(er) }
@@ -2403,31 +2438,52 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   }
 
   /* ---------- профиль игрока (окно) ---------- */
+  function privacyCtl(host) {
+    var cur2 = (meta[cur.uid] && meta[cur.uid].privacy) || 'all', box = el('div', { class: 'ic-card' }), grid = el('div', { class: 'ic-rg', role: 'radiogroup', style: 'grid-template-columns:1fr' }), st = el('small', { style: 'min-height:16px;opacity:.75' }), btns = {};
+    box.appendChild(el('b', { text: '🔒 ' + t('priv') }));
+    [['all', '🌍'], ['friends', '👥'], ['hidden', '🙈']].forEach(function (o) {
+      var b = el('button', { type: 'button', class: 'ic-rc' + (o[0] === cur2 ? ' ic-on' : ''), role: 'radio', 'aria-checked': o[0] === cur2 ? 'true' : 'false', 'data-p': o[0] }, [el('span', { class: 'ic-ri', text: o[1], 'aria-hidden': 'true' }), el('span', null, [el('b', { text: t('priv_' + o[0]) }), el('br'), el('small', { text: t('privd_' + o[0]), style: 'opacity:.75' })])]);
+      b.onclick = async function () {
+        if (!live()) return; st.textContent = '…';
+        try {
+          await capi('/rest/v1/rpc/set_privacy', { method: 'POST', body: { p_privacy: o[0] } });
+          Object.keys(btns).forEach(function (k) { btns[k].classList.toggle('ic-on', k === o[0]); btns[k].setAttribute('aria-checked', k === o[0] ? 'true' : 'false') });
+          delete meta[cur.uid]; await loadMeta([cur.uid], true); st.textContent = t('privok');
+        } catch (e) { st.textContent = errText(e) }
+      };
+      btns[o[0]] = b; grid.appendChild(b);
+    });
+    box.appendChild(grid); box.appendChild(st); host.appendChild(box);
+  }
   async function openProfile(uid, nick) {
     if (!live() || !uid_ok(uid)) return; var box = modal(); box.appendChild(el('div', { class: 'ic-e', text: '…' }));
     try {
-      var rows = await capi('/rest/v1/profiles?select=id,nick,bio,av,lvl,li,pts,ach,created_at&id=eq.' + uid), p = rows && rows[0];
-      if (!p) { box.textContent = t('notfound'); return }
-      var cm = await capi('/rest/v1/club_members?select=role,clubs(id,name,tag)&user_id=eq.' + uid), club = cm && cm[0] && cm[0].clubs;
-      var self = p.id === cur.uid; if (!self) await loadFriends(true);
+      await loadMeta([uid], true); var p = meta[uid]; if (p) p.id = uid;
+      if (!p || !p.nick) { box.textContent = t('notfound'); return }
+      var self = uid === cur.uid, club = null;
+      if (!p.locked) { var cm = await capi('/rest/v1/club_members?select=role,clubs(id,name,tag)&user_id=eq.' + uid); club = cm && cm[0] && cm[0].clubs }
+      if (!self) await loadFriends(true);
       box.textContent = '';
-      await loadMeta([p.id]); var nm = el('div', null, [el('b', { text: p.nick })]); if (club) { nm.insertBefore(el('span', { class: 'ic-tag', text: club.tag }), nm.firstChild) } chipsFor(p.id).filter(function (x) { return x.className === 'ic-adm' || x.className === 'ic-bd' }).forEach(function (x) { nm.appendChild(x) });
-      var sub = [p.lvl ? t('lvlL') + ': ' + p.lvl : '', (p.pts | 0) + ' ' + t('ptsL'), (p.ach | 0) + ' ' + t('achL')].filter(Boolean).join(' · ');
+      var nm = el('div', null, [el('b', { text: p.nick })]); if (club) { nm.insertBefore(el('span', { class: 'ic-tag', text: club.tag }), nm.firstChild) } chipsFor(uid).filter(function (x) { return x.className === 'ic-adm' || x.className === 'ic-bd' }).forEach(function (x) { nm.appendChild(x) });
+      var sub = p.locked ? '' : [p.lvl ? t('lvlL') + ': ' + p.lvl : '', (p.pts | 0) + ' ' + t('ptsL'), (p.ach | 0) + ' ' + t('achL')].filter(Boolean).join(' · ');
       box.appendChild(el('div', { class: 'ic-head' }, [avEl(p.av, p.nick, 64), el('div', null, [nm, el('small', { text: sub })])]));
-      box.appendChild(el('div', { class: 'ic-card', text: clean(p.bio || '') || t('nobio'), style: p.bio ? '' : 'opacity:.6' }));
-      var cl = el('div', { class: 'ic-row' }); cl.appendChild(el('span', { text: t('clubL') + ': ' }));
-      if (club) { var cb = el('button', { type: 'button', class: 'ic-nk', text: club.name }); cb.onclick = function () { openClub(club.id) }; cl.appendChild(cb) } else cl.appendChild(el('span', { text: t('noclub'), style: 'opacity:.6' }));
-      box.appendChild(cl); box.appendChild(el('small', { text: t('since') + ' ' + dmy(p.created_at), style: 'opacity:.6' }));
+      if (p.locked) box.appendChild(el('div', { class: 'ic-card', text: t('lock_' + p.locked), style: 'opacity:.8' }));
+      else {
+        box.appendChild(el('div', { class: 'ic-card', text: clean(p.bio || '') || t('nobio'), style: p.bio ? '' : 'opacity:.6' }));
+        var cl = el('div', { class: 'ic-row' }); cl.appendChild(el('span', { text: t('clubL') + ': ' }));
+        if (club) { var cb = el('button', { type: 'button', class: 'ic-nk', text: club.name }); cb.onclick = function () { openClub(club.id) }; cl.appendChild(cb) } else cl.appendChild(el('span', { text: t('noclub'), style: 'opacity:.6' }));
+        box.appendChild(cl); if (p.created_at) box.appendChild(el('small', { text: t('since') + ' ' + dmy(p.created_at), style: 'opacity:.6' }));
+      }
       var acts = el('div', { class: 'ic-row' }); box.appendChild(acts);
       var paintActs = function () {
         acts.textContent = ''; if (self) { acts.appendChild(el('span', { text: t('you'), style: 'opacity:.6' })); return }
-        var rel = relOf(p.id);
-        if (rel === 'none') acts.appendChild(btn(t('addfr'), '', function () { frDo('add', p.id).then(paintActs) }));
-        else if (rel === 'incoming') { acts.appendChild(el('span', { text: t('wantsfr') })); acts.appendChild(btn(t('accept'), '', function () { frDo('accept', p.id).then(paintActs) })); acts.appendChild(btn(t('decline'), 'g', function () { frDo('del', p.id).then(paintActs) })) }
-        else if (rel === 'outgoing') { acts.appendChild(el('span', { text: t('sent') })); acts.appendChild(btn(t('cancel'), 'g', function () { frDo('del', p.id).then(paintActs) })) }
-        else { acts.appendChild(el('span', { text: t('isfr') })); acts.appendChild(btn(t('rmfr'), 'g', function () { if (confirm(t('rmfrq'))) frDo('del', p.id).then(paintActs) })) }
+        var rel = relOf(uid);
+        if (rel === 'none') acts.appendChild(btn(t('addfr'), '', function () { frDo('add', uid).then(paintActs) }));
+        else if (rel === 'incoming') { acts.appendChild(el('span', { text: t('wantsfr') })); acts.appendChild(btn(t('accept'), '', function () { frDo('accept', uid).then(paintActs) })); acts.appendChild(btn(t('decline'), 'g', function () { frDo('del', uid).then(paintActs) })) }
+        else if (rel === 'outgoing') { acts.appendChild(el('span', { text: t('sent') })); acts.appendChild(btn(t('cancel'), 'g', function () { frDo('del', uid).then(paintActs) })) }
+        else { acts.appendChild(el('span', { text: t('isfr') })); acts.appendChild(btn(t('rmfr'), 'g', function () { if (confirm(t('rmfrq'))) frDo('del', uid).then(paintActs) })) }
       };
-      paintActs(); box.parentNode.classList.add('ic');
+      paintActs(); if (self) privacyCtl(box); box.parentNode.classList.add('ic');
     } catch (e) { box.textContent = errText(e) }
   }
 
@@ -2498,12 +2554,12 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       else {
         var box = el('div', { class: 'ic-v' }); body.appendChild(box); box.appendChild(el('div', { class: 'ic-e', text: '…' }));
         try {
-          var rows = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick,av,lvl)&club_id=eq.' + c.id + '&order=joined_at.asc'); box.textContent = '';
+          var rows = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick)&club_id=eq.' + c.id + '&order=joined_at.asc'); box.textContent = ''; await loadMeta((rows || []).map(function (r) { return r.user_id }));
           var ls3 = el('div', { class: 'ic-ls' }); box.appendChild(ls3);
           (rows || []).forEach(function (r) {
             var p = r.profiles || { nick: '?' }, ex = [];
             if (owner && r.user_id !== cur.uid) ex.push(btn(t('kick'), 'g s', function () { if (confirm(t('kickq'))) leaveClub(c, r.user_id).then(function () { show('mem') }) }));
-            ls3.appendChild(personRow({ id: r.user_id, nick: p.nick, av: p.av, lvl: p.lvl, role: r.role }, ex));
+            ls3.appendChild(personRow({ id: r.user_id, nick: p.nick, av: avOf(r.user_id), lvl: (meta[r.user_id] || {}).lvl, role: r.role }, ex));
           });
           box.appendChild(owner ? btn(t('disband'), 'r', async function () { if (!confirm(t('disbq'))) return; try { await capi('/rest/v1/clubs?id=eq.' + c.id, { method: 'DELETE' }); await loadMyClub(true); renderView() } catch (e) { toast(errText(e)) } }) : btn(t('leave'), 'g', function () { if (confirm(t('leaveq'))) leaveClub(c, cur.uid) }));
         } catch (e) { box.textContent = errText(e) }
@@ -2516,12 +2572,12 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     try {
       var rows = await capi('/rest/v1/clubs?select=id,name,tag,descr,owner&id=eq.' + encodeURIComponent(id)), c = rows && rows[0];
       if (!c) { box.textContent = t('notfound'); return }
-      var mem = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick,av,lvl)&club_id=eq.' + c.id + '&order=joined_at.asc'), mine = await loadMyClub(false);
-      box.textContent = '';
+      var mem = await capi('/rest/v1/club_members?select=user_id,role,profiles(nick)&club_id=eq.' + c.id + '&order=joined_at.asc'), mine = await loadMyClub(false);
+      box.textContent = ''; await loadMeta((mem || []).map(function (r) { return r.user_id }));
       box.appendChild(el('div', { class: 'ic-head' }, [el('div', null, [el('span', { class: 'ic-tag', text: c.tag }), el('b', { text: c.name }), el('br'), el('small', { text: (mem || []).length + ' ' + t('mcount') })])]));
       if (c.descr) box.appendChild(el('div', { class: 'ic-card', text: clean(c.descr) }));
       box.appendChild(el('h4', { text: t('members'), style: 'margin:4px 0 0' }));
-      var l = el('div', { class: 'ic-ls' }); (mem || []).forEach(function (r) { var p = r.profiles || { nick: '?' }; l.appendChild(personRow({ id: r.user_id, nick: p.nick, av: p.av, lvl: p.lvl, role: r.role })) }); box.appendChild(l);
+      var l = el('div', { class: 'ic-ls' }); (mem || []).forEach(function (r) { var p = r.profiles || { nick: '?' }; l.appendChild(personRow({ id: r.user_id, nick: p.nick, av: avOf(r.user_id), lvl: (meta[r.user_id] || {}).lvl, role: r.role })) }); box.appendChild(l);
       if (!mine) box.appendChild(btn(t('join'), '', function () { joinClub(c.id) }));
     } catch (e) { box.textContent = errText(e) }
   }
@@ -2575,7 +2631,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (!mine) { var rp = el('button', { type: 'button', class: 'ic-a ic-lk', text: '⚑', title: t('rep') }); rp.onclick = function () { openReport('post', r.id) }; acts.appendChild(rp) }
       var pb = el('div', { class: 'ic-pb' }); pb.appendChild(linkify(r.body)); var im = null;
       if (r.img && IMGP.test(r.img)) { var src = CFG.url + '/storage/v1/object/public/media/' + r.img; im = el('img', { class: 'ic-im', src: src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }); im.onclick = function () { zoomImg(src, r.id) } }
-      F.list.appendChild(el('article', { class: 'ic-pst', 'data-id': r.id }, [el('div', { class: 'ic-ph' }, [avEl('', r.nick, 28)].concat(chipsFor(r.user_id), [nk, el('small', { text: dmy(r.created_at) + ' ' + hhmm(r.created_at) })])), pb, im, acts].filter(Boolean)));
+      F.list.appendChild(el('article', { class: 'ic-pst', 'data-id': r.id }, [el('div', { class: 'ic-ph' }, [avEl(avOf(r.user_id), r.nick, 28)].concat(chipsFor(r.user_id), [nk, el('small', { text: dmy(r.created_at) + ' ' + hhmm(r.created_at) })])), pb, im, acts].filter(Boolean)));
     });
   }
   async function feedPost() {
@@ -2852,6 +2908,52 @@ function render(){
  $('#X').innerHTML=pv?dash(cur):S.asset?page(ast(S.asset)):'<div class="ph">Выберите актив</div>';
  $('#M').className='xs';document.querySelectorAll('.scl,.evl').forEach(e=>{if(sc[e.dataset.k])e.scrollTop=sc[e.dataset.k]});if(aqa!==null){const i=$('#aq');if(i){i.focus();try{i.setSelectionRange(aqa,aqa)}catch(x){}}}
 }
+function anPort(p){
+ const now=Date.now(),pos=[],sec={};let inv=0,secOut=[];
+ for(const [t,n] of Object.entries(p.h||{})){const a=ast(t);if(!a||!(n>0))continue;const x=n*a.l*a.p;inv+=x;pos.push({t,a,x});sec[a.s]=(sec[a.s]||0)+x}
+ const cash=Math.max(0,p.cash||0),bank=bankVal(p),dbt=debt(p),gross=inv+cash+bank,it=[];let sc=100;
+ if(!(gross>0))return{sc:null,it:[{i:'ℹ️',t:L2('В портфеле пока нет денег и бумаг.','The portfolio has no money or assets yet.')}],sec:[],gross:0};
+ const add=(i,t,d)=>{it.push({i,t});sc-=d||0};
+ pos.sort((a,b)=>b.x-a.x);
+ if(!pos.length){add('ℹ️',L2('Все деньги лежат в кэше. Это безопасно, но инфляция «съедает» часть покупательной способности. Начните с 1–2 надёжных бумаг или облигаций.','All the money is cash. Safe, but inflation eats purchasing power. Start with 1–2 solid assets or bonds.'),45)}
+ else{
+  const top=pos[0],tw=top.x/gross,w=pos.map(q=>q.x/inv),hh=w.reduce((s,x)=>s+x*x,0),eff=1/hh,sv=Object.entries(sec).map(([k,x])=>({k,x})).sort((a,b)=>b.x-a.x),ns=sv.filter(q=>q.x/inv>=.05).length;
+  if(tw>.5)add('⚠️',L2('Одна бумага — '+top.a.n+' — занимает '+Math.round(tw*100)+'% портфеля. Её падение почти полностью определит ваш результат. Ориентир для новичка — не больше 25–30% в одной бумаге.',top.a.n+' makes up '+Math.round(tw*100)+'% of the portfolio. Its drop would decide your whole result. A common guideline is no more than 25–30% in one asset.'),25);
+  else if(tw>.3)add('⚠️',L2('Крупнейшая позиция — '+top.a.n+' — '+Math.round(tw*100)+'% портфеля. Это заметная концентрация.','Largest position: '+top.a.n+' at '+Math.round(tw*100)+'%. That is a noticeable concentration.'),10);
+  else add('✅',L2('Нет перекоса в одну бумагу: крупнейшая позиция — '+Math.round(tw*100)+'%.','No single-asset skew: the largest position is '+Math.round(tw*100)+'%.'));
+  if(ns<=1)add('⚠️',L2('Все бумаги из одного сектора. Если он попадёт под удар (новости, санкции, цены на сырьё), пострадает весь портфель.','All assets are from one sector. If it is hit (news, sanctions, commodity prices), the whole portfolio suffers.'),25);
+  else if(ns===2)add('ℹ️',L2('Бумаги из двух секторов. Добавьте третий — это снизит зависимость от одной отрасли.','Assets from two sectors. Add a third to reduce dependence on one industry.'),10);
+  else add('✅',L2('Бумаги из '+ns+' секторов — хорошая диверсификация по отраслям.','Assets from '+ns+' sectors: good diversification across industries.'));
+  if(pos.length<3)add('ℹ️',L2('Всего '+pos.length+' бумаг. Для устойчивости обычно берут 5–10 разных.','Only '+pos.length+' assets. 5–10 different ones are typical for resilience.'),10);
+  const bd=(sec['Облигации']||0)/inv;
+  if(bd===0)add('ℹ️',L2('Нет облигаций: они обычно колеблются слабее акций и работают как «подушка» при падении рынка.','No bonds: they usually swing less than stocks and cushion market falls.'));
+  else if(bd>.7)add('ℹ️',L2('Облигаций '+Math.round(bd*100)+'% — портфель спокойный, но потенциальная доходность ограничена. Добавьте немного акций, если горизонт длинный.','Bonds are '+Math.round(bd*100)+'%: calm portfolio, but limited upside. Add some stocks if the horizon is long.'));
+  else add('✅',L2('Облигации в портфеле ('+Math.round(bd*100)+'%) смягчают колебания.','Bonds ('+Math.round(bd*100)+'%) soften the swings.'));
+  secOut=sv.map(q=>({k:q.k,sh:q.x/inv}));
+ }
+ const cs=cash/gross;
+ if(pos.length&&cs>.6)add('⚠️',L2('В кэше '+Math.round(cs*100)+'% — деньги почти не работают.',Math.round(cs*100)+'% sits in cash — the money hardly works.'),10);
+ else if(pos.length&&cs<.03&&!dbt)add('ℹ️',L2('Почти нет свободных денег: нечем воспользоваться просадкой рынка. Держите небольшой резерв.','Almost no free cash: nothing to buy a dip with. Keep a small reserve.'));
+ if(dbt>0){const lv=dbt/gross;if(lv>.3)add('⚠️',L2('Долг по кредитам — '+Math.round(lv*100)+'% от активов. Плечо усиливает и прибыль, и убытки; проценты платятся при любом исходе.','Loan debt is '+Math.round(lv*100)+'% of assets. Leverage amplifies gains and losses; interest is due either way.'),15);else add('ℹ️',L2('Есть кредит ('+Math.round(lv*100)+'% от активов). Следите, чтобы доходность превышала ставку.','There is a loan ('+Math.round(lv*100)+'% of assets). Make sure returns exceed the rate.'),3)}
+ const inc=(p.ev||[]).filter(e=>e.k==='c'&&e.d>now-365*864e5).reduce((s,e)=>s+(+e.amt||0),0);
+ if(inc>0)add('✅',L2('Дивиденды и купоны за год: '+R(inc)+' ('+fm(inc/gross*100,1)+'% от активов).','Dividends and coupons over the year: '+R(inc)+' ('+fm(inc/gross*100,1)+'% of assets).'));
+ else if(pos.length)add('ℹ️',L2('Пока не было дивидендов и купонов: доход только от роста цен.','No dividends or coupons yet: returns come only from price growth.'));
+ const h=p.vh||[];
+ if(h.length>=30){let pk=h[0][1],dd=0;for(const q of h){if(q[1]>pk)pk=q[1];if(pk>0)dd=Math.max(dd,(pk-q[1])/pk)}
+  if(dd>.15)add('⚠️',L2('Максимальная просадка за записанную историю — '+Math.round(dd*100)+'%. Решите заранее, сколько потерь вы готовы пережить.','Maximum drawdown in the recorded history: '+Math.round(dd*100)+'%. Decide in advance how much loss you can tolerate.'),5);
+  else if(dd>0)add('✅',L2('Максимальная просадка за записанную историю — '+fm(dd*100,1)+'%.','Maximum drawdown in the recorded history: '+fm(dd*100,1)+'%.'))}
+ return{sc:Math.max(0,Math.min(100,Math.round(sc))),it,sec:secOut,gross};
+}
+function anOne(p){
+ let a;try{a=anPort(p)}catch(e){return''}
+ const lab=a.sc==null?'':a.sc>=80?L2('Хорошо диверсифицирован','Well diversified'):a.sc>=55?L2('Есть что улучшить','Room to improve'):L2('Высокий риск концентрации','High concentration risk');
+ const col=a.sc==null?'var(--mu,#888)':a.sc>=80?'var(--up,#2e9e5b)':a.sc>=55?'#f90':'var(--dn,#d33)';
+ let h='<div class="cd w2" style="min-height:0"><h4 style="margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">🔍 '+L2('Разбор портфеля','Portfolio review')+(a.sc==null?'':'<span style="color:'+col+'">'+a.sc+' / 100 · '+lab+'</span>')+'</h4>';
+ if(a.sc!=null)h+='<div class="sbar" role="img" aria-label="'+a.sc+' / 100" style="margin:6px 0"><i style="width:'+a.sc+'%;background:'+col+'"></i><i style="width:'+(100-a.sc)+'%;background:transparent"></i></div>';
+ if(a.sec.length)h+='<div style="font-size:13px;opacity:.85;margin-bottom:6px">'+a.sec.map(q=>E(q.k)+' '+Math.round(q.sh*100)+'%').join(' · ')+'</div>';
+ h+='<ul style="margin:0;padding-left:0;list-style:none;display:grid;gap:5px">'+a.it.map(x=>'<li>'+x.i+' '+x.t+'</li>').join('')+'</ul>';
+ return h+'<p class="nt" style="margin:8px 0 0">'+L2('Учебный разбор по простым правилам (концентрация, секторы, кэш, долг, просадка). Это не нейросеть, не прогноз и не инвестиционная рекомендация.','Educational review based on simple rules (concentration, sectors, cash, debt, drawdown). Not a neural network, not a forecast and not investment advice.')+'</p></div>';
+}
 function dash(p){
  const now=new Date(),key=now.getFullYear()*12+now.getMonth(),v=val(p);p.m[key]=v;save();
  const s0=new Date(p.t0),k0=Math.max(s0.getFullYear()*12+s0.getMonth(),key-6),mx=Math.max(...Object.values(p.m));
@@ -2860,7 +2962,7 @@ function dash(p){
  const ks=Object.keys(sec),tot=ks.reduce((s,k)=>s+sec[k],0);let acc=0;
  const dn=ks.length?`<div class="d2" role="img" aria-label="Распределение по секторам" style="background:conic-gradient(${ks.map((k,i)=>{const s=`${COL[i%6]} ${acc}% ${acc+sec[k]/tot*100}%`;acc+=sec[k]/tot*100;return s}).join(',')})"></div><div class="lgd">${ks.map((k,i)=>`<span><i style="background:${COL[i%6]}"></i>${k}</span>`).join('')}</div>`:'<div class="em">Здесь появится диаграмма по секторам после первой покупки</div>';
  const z=n=>String(n).padStart(2,'0'),ev=p.ev.length?p.ev.slice(0,100).map(e=>{const d=new Date(e.d);if(e.k&&e.k.length>1)return loanEv(e,d,z);if(e.k==='d')return`<div class="ev"><div><b>Пополнение</b><br><span>${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="up">+${R(e.amt)}</b></div>`;const a=ast(e.t);return`<div class="ev"><div><b>${a.n}</b> <span>${e.t}</span><br><span>${(e.dv?'Дивиденды':{s:'Продажа',c:'Купон',m:'Погашение'}[e.k]||'Покупка')} · ${e.lots} лот. · ${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="${e.k?'up':'dn'}">${e.k?'+':'−'}${R(e.amt)}</b></div>`}).join(''):'<div class="em">Пока нет событий</div>';
- return`<div class="dg"><h4 class="w2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Стоимость портфеля: ${R(v)}${debt(p)>0?` <small style="font-weight:400;color:var(--mu)">(${L2('с учётом долга','net of debt')} ${R(debt(p))})</small>`:''}<button class="del" data-a="delp">Удалить портфель</button></h4><div class="cd w2">${S.pm==='m'?`<div class="bs">${b}</div>`:hist(p)}<div class="pr" style="margin:10px 0 0">${[['h','История'],['m','По месяцам']].map(([k,n])=>`<button class="${(S.pm||'h')===k?'on':''}" data-a="pm" data-v="${k}">${n}</button>`).join('')}</div></div>${bankHTML(p)}${loansHTML(p)}${taxHTML(p)}<h4>Аналитика</h4><h4>Последние события</h4><div class="cd ca">${dn}</div><div class="cd ce"><div class="evl" data-k="ev">${(p.or||[]).map(o=>`<div class="ev"><div><b>${ast(o.t).n}</b> <span>Тейк-профит · ${o.k==='s'?'продать':'купить'} ${o.lots} лот.</span><br><span>по цене ${P(o.px)}</span></div><button class="del" data-a="co" data-v="${o.t}|${o.px}">Отмена</button></div>`).join('')}${ev}</div></div></div>`}
+ return`<div class="dg"><h4 class="w2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Стоимость портфеля: ${R(v)}${debt(p)>0?` <small style="font-weight:400;color:var(--mu)">(${L2('с учётом долга','net of debt')} ${R(debt(p))})</small>`:''}<button class="del" data-a="delp">Удалить портфель</button></h4><div class="cd w2">${S.pm==='m'?`<div class="bs">${b}</div>`:hist(p)}<div class="pr" style="margin:10px 0 0">${[['h','История'],['m','По месяцам']].map(([k,n])=>`<button class="${(S.pm||'h')===k?'on':''}" data-a="pm" data-v="${k}">${n}</button>`).join('')}</div></div>${bankHTML(p)}${loansHTML(p)}${taxHTML(p)}${anOne(p)}<h4>Аналитика</h4><h4>Последние события</h4><div class="cd ca">${dn}</div><div class="cd ce"><div class="evl" data-k="ev">${(p.or||[]).map(o=>`<div class="ev"><div><b>${ast(o.t).n}</b> <span>Тейк-профит · ${o.k==='s'?'продать':'купить'} ${o.lots} лот.</span><br><span>по цене ${P(o.px)}</span></div><button class="del" data-a="co" data-v="${o.t}|${o.px}">Отмена</button></div>`).join('')}${ev}</div></div></div>`}
 const rows=(t,r)=>`<h3 class="s">${t}</h3><div class="gr2">${r.map(([a,b,c])=>`<div class="rw"><div>${a}<small>${b}</small></div><b>${c}</b></div>`).join('')}</div>`;
 const BR={SBER:['#21a038','#0a5c20','SBER'],YDEX:['#fc3f1d','#2a2a2a','YDEX'],LKOH:['#e4002b','#1c3f94','LKOH'],GMKN:['#1b6ec2','#0a3f7d','GMKN'],MGNT:['#e30713','#a6000b','MGNT'],TOFZ1:['#2e7d32','#1b5e20','ОФЗ'],TCORP2:['#546e7a','#263238','КОРП'],LQDT:['#1565c0','#0d2f6b','LQDT']};
 const bc=a=>BR[a.t]||['#6fac47','#3d7a22',a.t];
@@ -2917,62 +3019,12 @@ function replay(p){const pos={},closed=[],evs=(p.ev||[]).filter(e=>e.t&&e.k!=='d
  return{pos,closed}}
 function posStrip(a){const o=[];for(const p of S.ports){const n=p.h[a.t];if(!n)continue;const s=replay(p).pos[a.t],sh=n*a.l,v=sh*a.p,cost=s&&s.q>0?s.c/s.q*n:v,avg=cost/sh,tv=val(p),pl=Math.round((v-cost)*100)/100,pc=cost?pl/cost*100:0;
  o.push(`<div class="pos"><div><small>В портфеле «${E(p.name)}»</small><b>${n} лот. (${sh} шт.)</b></div><div><small>Средняя цена</small><b>${P(avg)}</b></div><div><small>Стоимость (${fm(tv?v/tv*100:0,1)}%)</small><b>${P(v)}</b></div><div><small>Прибыль / Убыток</small><b class="${cl(pl)}">${pl?sg(pl)+P(Math.abs(pl))+' ('+sg(pl)+fm(Math.abs(pc),2)+'%)':P(0)+' (0,00%)'}</b></div></div>`)}return o.join('')}
-function anPort(p){
- const now=Date.now(),pos=[],sec={};let inv=0,secOut=[];
- for(const [t,n] of Object.entries(p.h||{})){const a=ast(t);if(!a||!(n>0))continue;const x=n*a.l*a.p;inv+=x;pos.push({t,a,x});sec[a.s]=(sec[a.s]||0)+x}
- const cash=Math.max(0,p.cash||0),bank=bankVal(p),dbt=debt(p),gross=inv+cash+bank,it=[];let sc=100;
- if(!(gross>0))return{sc:null,it:[{i:'ℹ️',t:L2('В портфеле пока нет денег и бумаг.','The portfolio has no money or assets yet.')}],sec:[],gross:0};
- const add=(i,t,d)=>{it.push({i,t});sc-=d||0};
- pos.sort((a,b)=>b.x-a.x);
- if(!pos.length){add('ℹ️',L2('Все деньги лежат в кэше. Это безопасно, но инфляция «съедает» часть покупательной способности. Начните с 1–2 надёжных бумаг или облигаций.','All the money is cash. Safe, but inflation eats purchasing power. Start with 1–2 solid assets or bonds.'),45)}
- else{
-  const top=pos[0],tw=top.x/gross,w=pos.map(q=>q.x/inv),hh=w.reduce((s,x)=>s+x*x,0),eff=1/hh,sv=Object.entries(sec).map(([k,x])=>({k,x})).sort((a,b)=>b.x-a.x),ns=sv.filter(q=>q.x/inv>=.05).length;
-  if(tw>.5)add('⚠️',L2('Одна бумага — '+top.a.n+' — занимает '+Math.round(tw*100)+'% портфеля. Её падение почти полностью определит ваш результат. Ориентир для новичка — не больше 25–30% в одной бумаге.',top.a.n+' makes up '+Math.round(tw*100)+'% of the portfolio. Its drop would decide your whole result. A common guideline is no more than 25–30% in one asset.'),25);
-  else if(tw>.3)add('⚠️',L2('Крупнейшая позиция — '+top.a.n+' — '+Math.round(tw*100)+'% портфеля. Это заметная концентрация.','Largest position: '+top.a.n+' at '+Math.round(tw*100)+'%. That is a noticeable concentration.'),10);
-  else add('✅',L2('Нет перекоса в одну бумагу: крупнейшая позиция — '+Math.round(tw*100)+'%.','No single-asset skew: the largest position is '+Math.round(tw*100)+'%.'));
-  if(ns<=1)add('⚠️',L2('Все бумаги из одного сектора. Если он попадёт под удар (новости, санкции, цены на сырьё), пострадает весь портфель.','All assets are from one sector. If it is hit (news, sanctions, commodity prices), the whole portfolio suffers.'),25);
-  else if(ns===2)add('ℹ️',L2('Бумаги из двух секторов. Добавьте третий — это снизит зависимость от одной отрасли.','Assets from two sectors. Add a third to reduce dependence on one industry.'),10);
-  else add('✅',L2('Бумаги из '+ns+' секторов — хорошая диверсификация по отраслям.','Assets from '+ns+' sectors: good diversification across industries.'));
-  if(pos.length<3)add('ℹ️',L2('Всего '+pos.length+' бумаг. Для устойчивости обычно берут 5–10 разных.','Only '+pos.length+' assets. 5–10 different ones are typical for resilience.'),10);
-  const bd=(sec['Облигации']||0)/inv;
-  if(bd===0)add('ℹ️',L2('Нет облигаций: они обычно колеблются слабее акций и работают как «подушка» при падении рынка.','No bonds: they usually swing less than stocks and cushion market falls.'));
-  else if(bd>.7)add('ℹ️',L2('Облигаций '+Math.round(bd*100)+'% — портфель спокойный, но потенциальная доходность ограничена. Добавьте немного акций, если горизонт длинный.','Bonds are '+Math.round(bd*100)+'%: calm portfolio, but limited upside. Add some stocks if the horizon is long.'));
-  else add('✅',L2('Облигации в портфеле ('+Math.round(bd*100)+'%) смягчают колебания.','Bonds ('+Math.round(bd*100)+'%) soften the swings.'));
-  secOut=sv.map(q=>({k:q.k,sh:q.x/inv}));
- }
- const cs=cash/gross;
- if(pos.length&&cs>.6)add('⚠️',L2('В кэше '+Math.round(cs*100)+'% — деньги почти не работают.',Math.round(cs*100)+'% sits in cash — the money hardly works.'),10);
- else if(pos.length&&cs<.03&&!dbt)add('ℹ️',L2('Почти нет свободных денег: нечем воспользоваться просадкой рынка. Держите небольшой резерв.','Almost no free cash: nothing to buy a dip with. Keep a small reserve.'));
- if(dbt>0){const lv=dbt/gross;if(lv>.3)add('⚠️',L2('Долг по кредитам — '+Math.round(lv*100)+'% от активов. Плечо усиливает и прибыль, и убытки; проценты платятся при любом исходе.','Loan debt is '+Math.round(lv*100)+'% of assets. Leverage amplifies gains and losses; interest is due either way.'),15);else add('ℹ️',L2('Есть кредит ('+Math.round(lv*100)+'% от активов). Следите, чтобы доходность превышала ставку.','There is a loan ('+Math.round(lv*100)+'% of assets). Make sure returns exceed the rate.'),3)}
- const inc=(p.ev||[]).filter(e=>e.k==='c'&&e.d>now-365*864e5).reduce((s,e)=>s+(+e.amt||0),0);
- if(inc>0)add('✅',L2('Дивиденды и купоны за год: '+R(inc)+' ('+fm(inc/gross*100,1)+'% от активов).','Dividends and coupons over the year: '+R(inc)+' ('+fm(inc/gross*100,1)+'% of assets).'));
- else if(pos.length)add('ℹ️',L2('Пока не было дивидендов и купонов: доход только от роста цен.','No dividends or coupons yet: returns come only from price growth.'));
- const h=p.vh||[];
- if(h.length>=30){let pk=h[0][1],dd=0;for(const q of h){if(q[1]>pk)pk=q[1];if(pk>0)dd=Math.max(dd,(pk-q[1])/pk)}
-  if(dd>.15)add('⚠️',L2('Максимальная просадка за записанную историю — '+Math.round(dd*100)+'%. Решите заранее, сколько потерь вы готовы пережить.','Maximum drawdown in the recorded history: '+Math.round(dd*100)+'%. Decide in advance how much loss you can tolerate.'),5);
-  else if(dd>0)add('✅',L2('Максимальная просадка за записанную историю — '+fm(dd*100,1)+'%.','Maximum drawdown in the recorded history: '+fm(dd*100,1)+'%.'))}
- return{sc:Math.max(0,Math.min(100,Math.round(sc))),it,sec:secOut,gross};
-}
-function anHTML(){
- if(!S.ports.length)return'';
- let h='<h3 class="s">🔍 '+L2('Разбор портфеля','Portfolio review')+'</h3>';
- for(const p of S.ports){
-  let a;try{a=anPort(p)}catch(e){continue}
-  const lab=a.sc==null?'':a.sc>=80?L2('Хорошо диверсифицирован','Well diversified'):a.sc>=55?L2('Есть что улучшить','Room to improve'):L2('Высокий риск концентрации','High concentration risk');
-  const col=a.sc==null?'var(--mut,#888)':a.sc>=80?'var(--up,#2e9e5b)':a.sc>=55?'#f90':'var(--dn,#d33)';
-  h+='<div class="rw" style="display:block;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+E(p.name)+'</b>'+(a.sc==null?'':'<b style="color:'+col+'">'+a.sc+' / 100 · '+lab+'</b>')+'</div>';
-  if(a.sc!=null)h+='<div class="sbar" role="img" aria-label="'+a.sc+' / 100" style="margin:6px 0"><i style="width:'+a.sc+'%;background:'+col+'"></i><i style="width:'+(100-a.sc)+'%;background:transparent"></i></div>';
-  if(a.sec.length)h+='<div style="font-size:13px;opacity:.85;margin-bottom:6px">'+a.sec.map(q=>E(q.k)+' '+Math.round(q.sh*100)+'%').join(' · ')+'</div>';
-  h+='<ul style="margin:0;padding-left:0;list-style:none;display:grid;gap:5px">'+a.it.map(x=>'<li>'+x.i+' '+x.t+'</li>').join('')+'</ul></div>';
- }
- return h+'<p class="nt">'+L2('Это учебный разбор по простым правилам (концентрация, секторы, кэш, долг, просадка). Это не нейросеть, не прогноз и не инвестиционная рекомендация.','This is an educational review based on simple rules (concentration, sectors, cash, debt, drawdown). It is not a neural network, a forecast or investment advice.')+'</p>';
-}
 function statsHTML(){
  if(!S.ports.length)return'<p class="nt">Создайте портфель, и здесь появится статистика по его изменению и сделкам.</p>';
  const v=S.ports.reduce((s,p)=>s+val(p),0),i=S.ports.reduce((s,p)=>s+p.init,0),d=Math.round((v-i)*100)/100,pc=i>0?d/i*100:0,ps=S.ports.map(p=>({p,x:pl(p)})).sort((a,b)=>b.x.pc-a.x.pc),f=x=>x.x.v?sg(x.x.v)+R(Math.abs(x.x.v))+' ('+sg(x.x.v)+fm(Math.abs(x.x.pc),2)+'%)':R(0)+' (0,00%)';
  const cl_=S.ports.flatMap(p=>replay(p).closed),w=cl_.filter(c=>c.plc>.005),l=cl_.filter(c=>c.plc<-.005),z=cl_.length-w.length-l.length,n=cl_.length,sum=cl_.reduce((s,c)=>s+c.plc,0),best=n?cl_.reduce((a,b)=>b.plc>a.plc?b:a):null,worst=n?cl_.reduce((a,b)=>b.plc<a.plc?b:a):null;
  const row=(t,x,c)=>`<div class="rw"><div>${t}</div><b class="${c||''}">${x}</b></div>`,pct=k=>n?Math.round(k/n*100):0;
- let h=anHTML()+'<h3 class="s">Изменение портфелей</h3><div class="gr2">'+row('Всего сейчас',R(v))+row('К внесённым деньгам ('+R(i)+')',d?sg(d)+R(Math.abs(d))+' ('+sg(d)+fm(Math.abs(pc),2)+'%)':R(0),cl(d))+(ps.length>1?row('Лучший портфель: '+E(ps[0].p.name),f(ps[0]),cl(ps[0].x.v))+row('Худший портфель: '+E(ps[ps.length-1].p.name),f(ps[ps.length-1]),cl(ps[ps.length-1].x.v)):row('Портфель «'+E(ps[0].p.name)+'»',f(ps[0]),cl(ps[0].x.v)))+'</div>';
+ let h='<h3 class="s">Изменение портфелей</h3><div class="gr2">'+row('Всего сейчас',R(v))+row('К внесённым деньгам ('+R(i)+')',d?sg(d)+R(Math.abs(d))+' ('+sg(d)+fm(Math.abs(pc),2)+'%)':R(0),cl(d))+(ps.length>1?row('Лучший портфель: '+E(ps[0].p.name),f(ps[0]),cl(ps[0].x.v))+row('Худший портфель: '+E(ps[ps.length-1].p.name),f(ps[ps.length-1]),cl(ps[ps.length-1].x.v)):row('Портфель «'+E(ps[0].p.name)+'»',f(ps[0]),cl(ps[0].x.v)))+'</div>';
  h+='<h3 class="s">Сделки: прибыльные и убыточные</h3>';
  if(!n)return h+'<p class="nt">Пока нет закрытых сделок. Продайте актив или дождитесь погашения облигации, и здесь появится соотношение прибыльных и убыточных сделок.</p>';
  h+=`<div class="sbar" role="img" aria-label="Прибыльных ${w.length}, убыточных ${l.length}, без результата ${z}"><i style="width:${w.length/n*100}%;background:var(--up)"></i><i style="width:${z/n*100}%;background:var(--mu)"></i><i style="width:${l.length/n*100}%;background:var(--dn)"></i></div><div class="gr2" style="margin-top:10px">`+row('Закрытых сделок',n)+row('Прибыльных',w.length+' ('+pct(w.length)+'%)','up')+row('Убыточных',l.length+' ('+pct(l.length)+'%)','dn')+row('Соотношение',w.length+' : '+l.length)+row('Общий результат',sum?sg(sum)+R(Math.abs(sum)):R(0),cl(sum))+row('Лучшая сделка',best.plc>0?'+'+R(best.plc)+' · '+best.t:R(0),best.plc>0?'up':'')+row('Худшая сделка',worst.plc<0?'−'+R(Math.abs(worst.plc))+' · '+worst.t:R(0),worst.plc<0?'dn':'')+(z?row('Без результата',z):'')+'</div><p class="nt">Сделка считается закрытой при продаже или погашении облигации. Результат считается от средней цены покупки, у облигаций учитываются и полученные купоны.</p>';
@@ -7534,7 +7586,7 @@ render();
       <div class="sw-row"><div><b>🦊 ${T('Обучение Финиса по разделам', 'Finis section guides')}</b><small>${T('При первом открытии нового раздела лис проводит короткое обучение.', 'The first time you open a new section, the fox gives a short guide.')}</small></div><button class="sw" role="switch" aria-checked="${!S.tipsOff}" aria-label="${T('Подсказки Финиса', 'Finis tips')}" data-a="tipsw"></button></div>
       <div class="bkr"><button class="btn" data-a="tipsreset">${T('Показать обучение заново', 'Show guides again')}</button></div>
       <div class="sw-row"><div><b>📄 ${T('Отчёты компаний в игре', 'Company reports in game')}</b><small>${T('Выключите, чтобы цены шли только с Мосбиржи: без игровых толчков цены от отчётов, окон и плашек «Вышел свежий отчёт».', 'Turn off so prices come only from the Moscow Exchange: no report price impulses, pop-ups or “new report” badges.')}</small></div><button class="sw" role="switch" aria-checked="${!S.noRep}" aria-label="${T('Отчёты компаний', 'Company reports')}" data-a="repsw"></button></div>
-      <div class="row"><span>ℹ️ ${T('Версия', 'Version')}</span><b>${window.ED_LABEL || 'v0.79'}</b></div>
+      <div class="row"><span>ℹ️ ${T('Версия', 'Version')}</span><b>${window.ED_LABEL || 'v0.80'}</b></div>
       <h4 class="stg">${T('Резервная копия и версия', 'Backup & version')}</h4>
       <div class="row"><span>💾 ${T('Версия сохранения', 'Save version')}</span><b>${typeof SAVE_V!=='undefined'?SAVE_V:'?'}</b></div>
       <div class="bkr"><button class="btn" data-a="sexp">${T('Скачать сохранение', 'Download save')}</button><button class="btn" data-a="simp">${T('Загрузить сохранение', 'Load save')}</button><button class="btn" data-a="wn">${T('Что нового', 'What’s new')}</button></div>
@@ -10779,7 +10831,7 @@ body:has(.pm-ov,#govm,.bkhost) #tut .tsp{box-shadow:0 0 0 3px var(--or)}
   /* --- настройки: переключатель подсказок --- */
   acts.tipsw = () => { S.tipsOff = S.tipsOff ? 0 : 1; save(); if (document.querySelector('#igw [data-set]') && typeof acts.igset === 'function') acts.igset() };
   acts.tipsreset = () => { S.tips = {}; S.tipsOff = 0; save(); safe(() => toast('🦊 ' + L2('Подсказки появятся снова', 'Tips will show again'))); if (document.querySelector('#igw [data-set]')) acts.igset() };
-  window.ED_LABEL = (ED === 'casual' ? 'Casual' : 'Oversize') + ' v0.79 fix7';
+  window.ED_LABEL = (ED === 'casual' ? 'Casual' : 'Oversize') + ' v0.80';
 })();
 
 /* ===== v0.79: дополнительный перевод RU→EN (кафе, управление) — выполняется ДО основного словаря ===== */
@@ -10937,13 +10989,8 @@ ${rowH(L2('Налоговый вычет 13 % (возврат НДФЛ)', 'Tax d
 <script>
 /* ===== v0.79-fix7: экспорт/импорт сохранения и окно «Что нового» ===== */
 (function(){
- const APP_VER='0.79-fix7', Lx=(r,e)=>(typeof LG!=='undefined'&&LG==='en')?e:r;
- const CHANGES=[
-  ['Новые уроки курса: отчётность, Capex, ловушки мультипликаторов, NFT, телеграм-«трейдеры» и схемы мошенников.','New course lessons: financial statements, Capex, traps of multiples, NFTs, Telegram “traders” and scam schemes.'],
-  ['В настройках можно скачать сохранение файлом и загрузить его на другом устройстве или адресе.','In Settings you can download your save as a file and load it on another device or address.'],
-  ['У сохранения появилась версия: при обновлении игра делает копию и аккуратно переносит прогресс.','Saves now have a version: on updates the game makes a copy and carries your progress over safely.'],
-  ['Таблицы в уроках на телефоне прокручиваются, а не обрезаются.','Tables in lessons scroll on phones instead of being cut off.']
- ];
+ const APP_VER='0.80', Lx=(r,e)=>(typeof LG!=='undefined'&&LG==='en')?e:r;
+ const CHANGES=[["Облако: аккаунты, сохранения на сервере, вход с нескольких устройств.", "Cloud: accounts, server-side saves, sign-in from several devices."], ["Чат с аватарками и бейджами, друзья, клубы, лента с фото, жалобы на сообщения.", "Chat with avatars and badges, friends, clubs, a feed with photos, message reports."], ["Приватность профиля: «всем», «только друзьям» или «скрытно».", "Profile privacy: everyone, friends only, or hidden."], ["ИИ-разбор портфеля теперь в окне самого портфеля.", "The portfolio review now lives in the portfolio window."], ["Реферальная программа: приглашайте друзей за F-койны.", "Referral program: invite friends for F-coins."], ["Дивиденды и отчётность по данным Мосбиржи; защита от ссылок, QR и мата в чате.", "Dividends and reports from MOEX; link, QR and profanity filters in chat."]];
  let pending=null;
  const who=()=>{try{return IG.auth.user||'player'}catch(e){return 'player'}};
  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -10972,7 +11019,7 @@ ${rowH(L2('Налоговый вычет 13 % (возврат НДФЛ)', 'Tax d
   S=pending;pending=null;save();location.reload()}catch(e){toast('⚠️ '+Lx('Не удалось записать: возможно, нет места','Could not write: storage may be full'))}};
  acts.wnclose=()=>close();
  function showWN(){
-  open('<h3>🆕 '+Lx('Что нового','What’s new')+' · v0.79 fix7</h3><ul class="wn">'+CHANGES.map(x=>'<li>'+Lx(x[0],x[1])+'</li>').join('')+'</ul><button class="btn" data-a="wnclose">'+Lx('Понятно','Got it')+'</button>',1);
+  open('<h3>🆕 '+Lx('Что нового','What’s new')+' · v0.80</h3><ul class="wn">'+CHANGES.map(x=>'<li>'+Lx(x[0],x[1])+'</li>').join('')+'</ul><button class="btn" data-a="wnclose">'+Lx('Понятно','Got it')+'</button>',1);
   S.seenVer=APP_VER;save()}
  acts.wn=()=>showWN();
  (function chk(n){setTimeout(()=>{try{
