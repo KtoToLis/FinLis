@@ -1,0 +1,61 @@
+# Собирает приложение для Windows (установщик FinLis-Setup.exe и портативный FinLis-Portable.exe)
+# и кладёт их в Releases (тег windows-latest).
+# Запуск: вкладка Actions → «Build Windows» → Run workflow.
+#
+# Подпись Windows (чтобы не было синего окна «Windows защитила ваш компьютер»):
+#   добавьте секреты репозитория WIN_CSC_LINK (файл сертификата .pfx, закодированный в base64)
+#   и WIN_CSC_KEY_PASSWORD (пароль к нему). Если секретов нет, сборка пройдёт без подписи.
+name: Build Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.html', 'windows/**']
+concurrency:
+  group: build-windows
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Положить файлы игры в приложение
+        run: |
+          mkdir -p windows/app
+          cp oversize.html school.html windows/app/
+          for f in *.png *.webp *.webmanifest *.js; do [ -f "$f" ] && cp "$f" windows/app/ || true; done
+          rm -f windows/app/sw.js
+          ls -la windows/app
+      - name: Установить зависимости
+        working-directory: windows
+        run: npm install --no-audit --no-fund
+      - name: Подпись (если есть сертификат)
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$WIN_CSC_LINK" ]; then
+            echo "CSC_LINK=$WIN_CSC_LINK" >> "$GITHUB_ENV"
+            echo "CSC_KEY_PASSWORD=$WIN_CSC_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNED=signed" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=unsigned" >> "$GITHUB_ENV"
+          fi
+      - name: Собрать
+        working-directory: windows
+        run: npm run dist
+      - name: Опубликовать в Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-latest >/dev/null 2>&1 || gh release create windows-latest --title "FinLis для Windows" --notes "build ${{ github.run_number }}"
+          gh release upload windows-latest windows/dist/FinLis-Setup.exe windows/dist/FinLis-Portable.exe --clobber
+          gh release edit windows-latest --notes "build ${{ github.run_number }} (${SIGNED})"
