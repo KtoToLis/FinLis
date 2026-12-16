@@ -70,6 +70,10 @@ jobs:
           assert '<application' in s
           if 'networkSecurityConfig' not in s:
               s=s.replace('<application','<application android:networkSecurityConfig="@xml/network_security_config"',1)
+          # уведомления (Android 13+ спрашивает разрешение; в манифесте оно должно быть объявлено)
+          for perm in ('android.permission.POST_NOTIFICATIONS','android.permission.RECEIVE_BOOT_COMPLETED','android.permission.VIBRATE'):
+              if perm not in s:
+                  s=s.replace('<application','<uses-permission android:name="%s"/>\n    <application' % perm,1)
           open(p,'w',encoding='utf-8').write(s)
           print('manifest patched')
           PY
