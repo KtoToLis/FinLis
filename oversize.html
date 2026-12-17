@@ -1700,7 +1700,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (!eq(h, a.hash)) { bump(n, false); return err('Неверный логин или пароль') }
       if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { await IGC.afterLogin(n, a.name, $('#igp').value, !!a.legacy) } catch (e) {} $('#igok').disabled = false }
       bump(n, true); pend = { name: n, rm: !!($('#igrm') && $('#igrm').checked) }; IG.tfa.KEY = 'sim-2fa-v1:' + n;
-      if (a.tfa) screen2fa(); else finish(n);
+      finish(n);
     };
     $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igreg').onclick = () => screenReg();
   }
@@ -1717,7 +1717,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (window.IGC) { $('#igok').disabled = true; const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; let cr = null; try { cr = await IGC.register(raw, p) } catch (e) {} $('#igok').disabled = false; if (cr && cr.err) return err(cr.msg) }
       $('#igok').disabled = true; const salt = crypto.getRandomValues(new Uint8Array(16)), hash = await kdf(p, salt);
       all[n] = { name: raw, salt: b2s(salt), hash, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all);
-      pend = { name: n }; IG.tfa.KEY = 'sim-2fa-v1:' + n; screen2faSetup();
+      pend = { name: n }; finish(n);
     };
     $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igbk').onclick = () => screenLogin();
   }
@@ -1786,7 +1786,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     prof: ['Профиль', 'Profile'], lvlL: ['Уровень', 'Level'], ptsL: ['очков', 'points'], achL: ['достижений', 'achievements'],
     since: ['В игре с', 'Playing since'], nobio: ['Игрок пока ничего не написал о себе.', 'This player has not written anything yet.'], clubL: ['Клуб', 'Club'], noclub: ['Не состоит в клубе', 'Not in a club'],
     close: ['Закрыть', 'Close'], notfound: ['Игрок не найден', 'Player not found'],
-    newclub: ['Создать клуб', 'Create a club'], cname: ['Название (3–24 знака)', 'Name (3–24 chars)'], ctag: ['Тег (2–5 знаков)', 'Tag (2–5 chars)'], cdesc: ['Описание (до 200 знаков)', 'Description (up to 200 chars)'],
+    newclub: ['Создать клуб', 'Create a club'], cname: ['Название (3–24 знака)', 'Name (3–24 chars)'], ctag: ['Тег (2–6 знаков)', 'Tag (2–6 chars)'], cdesc: ['Описание (до 200 знаков)', 'Description (up to 200 chars)'],
     create: ['Создать', 'Create'], join: ['Вступить', 'Join'], leave: ['Выйти из клуба', 'Leave the club'], disband: ['Распустить клуб', 'Disband the club'],
     members: ['Участники', 'Members'], cchat: ['Чат клуба', 'Club chat'], ownerL: ['владелец', 'owner'], kick: ['Исключить', 'Remove'],
     noclubs: ['Клубов пока нет. Создайте первый.', 'No clubs yet. Create the first one.'], clubs: ['Клубы игроков', 'Player clubs'],
@@ -2931,7 +2931,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   }
   function setNote(s) { note = s; if (ui) ui.st.textContent = s }
   async function tick() {
-    if (live() && !document.hidden) pushProfile().catch(function () {});
+    if (live() && !document.hidden) loadMyClub(true).catch(function () {}).then(function () { return pushProfile() }).catch(function () {});
     if (!live() || document.hidden || open) return;
     try {
       var seen = +ls.getItem(SEEN) || 0, r = await capi('/rest/v1/messages?select=id,user_id&room=eq.' + CFG.room + '&id=gt.' + seen + '&order=id.desc&limit=1');
@@ -3013,7 +3013,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     var inp = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '000000', 'aria-label': t('mfacode'), style: 'text-align:center;font-size:22px;letter-spacing:4px' });
     var go = btn(t('mfaconfirm'), '', async function () {
       var v = inp.value.replace(/\D/g, ''); if (v.length !== 6) { er.textContent = t('mfabad'); return } go.disabled = true; er.textContent = '';
-      try { var j2 = await mfaVerify(en.id, v, await token()); mfaApply(j2); box.close(); toast(t('mfaenabled')); if (done) done() }
+      try { var j2 = await mfaVerify(en.id, v, await token()); mfaApply(j2); box.close(); toast(t('mfaenabled')); try { if (typeof S !== 'undefined') { S.tfa = { on: true, at: Date.now() }; save(); if (typeof achCheck === 'function') achCheck() } } catch (e0) {} if (done) done() }
       catch (e) { er.textContent = e.status === 400 || e.status === 422 ? t('mfabad') : errText(e) } go.disabled = false;
     });
     box.appendChild(inp); box.appendChild(er); box.appendChild(go);
@@ -3022,7 +3022,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     if (!confirm(t('mfaoffq'))) return;
     try {
       if (jwtAal(cur.at) !== 'aal2') { var code = await askCode(''); if (!code) return; mfaApply(await mfaVerify(f.id, code, await token())) }
-      await capi('/auth/v1/factors/' + f.id, { method: 'DELETE' }); toast(t('mfadisabled')); if (done) done();
+      await capi('/auth/v1/factors/' + f.id, { method: 'DELETE' }); toast(t('mfadisabled')); try { if (typeof S !== 'undefined' && S.tfa) { S.tfa = { on: false }; save() } } catch (e0) {} if (done) done();
     } catch (e) { toast(e.status === 400 || e.status === 422 ? t('mfabad') : errText(e)) }
   }
 
@@ -3121,7 +3121,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       mb.textContent = '…'; if (!live()) { mb.textContent = ''; mb.appendChild(el('small', { text: t('mfalogin'), style: 'opacity:.7' })); return }
       try {
         var u = await capi('/auth/v1/user'), f = mfaFactor({ user: u }); mb.textContent = '';
-        if (f) { mb.appendChild(el('span', { text: '✅ ' + t('mfaison') })); mb.appendChild(btn(t('mfaoff'), 'g s', function () { mfaDisable(f, paint2) })) }
+        if (f) { try { if (typeof S !== 'undefined' && !(S.tfa && S.tfa.on)) { S.tfa = { on: true, at: Date.now() }; save(); if (typeof achCheck === 'function') achCheck() } } catch (e0) {} mb.appendChild(el('span', { text: '✅ ' + t('mfaison') })); mb.appendChild(btn(t('mfaoff'), 'g s', function () { mfaDisable(f, paint2) })) }
         else { mb.appendChild(el('span', { text: '⚪ ' + t('mfaisoff') })); mb.appendChild(btn(t('mfaon'), 's', function () { mfaEnable(paint2).catch(function (e) { toast(/provider|disabled|not enabled|mfa/i.test(e.message || '') ? t('mfasrv') : errText(e)) }) })) }
       } catch (e) { mb.textContent = errText(e) }
     };
@@ -3155,6 +3155,8 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     var lo = IG.auth.logout;
     IG.auth.logout = function () { var done = function () { lo() }; if (dirty && cur && !cur.dead) Promise.race([push(null, 1), new Promise(function (r) { setTimeout(r, 2500) })]).then(done, done); else done() };
     document.addEventListener('visibilitychange', function () { if (document.hidden && dirty && cur && !cur.dead) push(null, 1).catch(function () {}) });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && live()) { loadMyClub(true).catch(function () {}).then(function () { return pushProfile(true) }).catch(function () {}) } });
+    try { var CAP = window.Capacitor, AP = CAP && CAP.Plugins && CAP.Plugins.App; if (AP && AP.addListener) AP.addListener('appStateChange', function (st) { if (st && st.isActive && live()) { loadMyClub(true).catch(function () {}).then(function () { return pushProfile(true) }).catch(function () {}) } }) } catch (e0) {}
     window.addEventListener('pagehide', function () { if (dirty && cur && !cur.dead) push(null, 1).catch(function () {}) });
   }
 
@@ -7943,8 +7945,7 @@ render();
       <div class="bkr"><button class="btn" data-a="sexp">${T('Скачать сохранение', 'Download save')}</button><button class="btn" data-a="simp">${T('Загрузить сохранение', 'Load save')}</button><button class="btn" data-a="wn">${T('Что нового', 'What’s new')}</button></div>
       <h4 class="stg">${T('Аккаунт и безопасность', 'Account & security')}</h4>
       <div class="row"><span>👤 ${T('Аккаунт', 'Account')}</span><b>${esc(IG.auth.user === '~guest' ? 'Гость (демо)' : IG.auth.user)}</b></div>
-      <div class="row"><span>🔐 ${T('2FA на этом устройстве', '2FA on this device')}</span><b>${on ? T('включена', 'on') : T('выключена', 'off')}</b></div>
-      <div class="bkr">${on ? `<button class="btn" data-a="ig2off">${T('Отключить 2FA', 'Disable 2FA')}</button>` : `<button class="btn" data-a="ig2on">${T('Подключить 2FA', 'Enable 2FA')}</button>`}</div><div id="ig2box"></div><div id="igc-set"></div>
+      <div id="igc-set"></div>
       <div class="row" style="margin-top:12px"><span>🎂 ${T('Режим', 'Mode')}</span><b>${IG.age.isAdult() ? '18+' : T('младше 18', 'under 18')}</b></div>
       <div class="bkr"><button class="btn" data-a="igage">${T('Изменить ответ о возрасте', 'Change age answer')}</button><button class="btn" data-a="igpan">${T('Сбросить расположение панелей', 'Reset panel layout')}</button></div>
       <div class="bkr"><button class="btn" data-a="iglogout">${T('Выйти из аккаунта', 'Sign out')}</button></div><div class="er">${msg || ''}</div>`);
@@ -10557,6 +10558,11 @@ html.lt #M .bx.nav-on{box-shadow:inset 0 0 0 3px #fff}
 .psum.v69.v69e .v69av .pfed{display:flex}
 .psum.v69 .v69h .psi{flex:1;min-width:140px;padding-top:50px}
 .psum.v69 .v69h>.pr2{margin-top:50px;align-self:flex-start}
+.psum.v69 .v69h{pointer-events:none}.psum.v69 .v69h>*{pointer-events:auto}
+.psum.v69 .v69h .psi{pointer-events:none}.psum.v69 .v69h .psi>*{pointer-events:auto}
+.psum.v69 .bnr .bb{z-index:3}
+html.mob .psum.v69 .v69av .pfed{width:40px;height:40px;right:-6px;bottom:-6px}html.mob .psum.v69 .v69av .pfed svg{width:18px;height:18px}
+
 .psum.v69 .bgd{margin-top:4px}
 .v69f{display:none;grid-template-columns:1fr 1fr;gap:12px 14px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--ln)}
 .psum.v69.v69e .v69f{display:grid}
@@ -11081,6 +11087,9 @@ evView=function(){_ev.apply(this,arguments);safe(()=>{if(!isMember())return;cons
     const zb = g.querySelector('[data-lg=zh]');
     g.querySelectorAll('button[data-lg=en]').forEach(b => { const on = !ZH && b.classList.contains('on'); b.classList.toggle('on', on) });
     zb.classList.toggle('on', ZH);
+    { const reg = !!document.getElementById('igp2'), old = g.parentNode && g.parentNode.querySelector('.zhn');
+      if (reg && !old) { const n = document.createElement('small'); n.className = 'zhn'; n.style.cssText = 'display:block;margin:6px 0 0;opacity:.75;font-size:12px;line-height:1.35'; n.textContent = ZH ? 'ℹ️ 中文加载较慢，请稍候，不要关闭窗口。' : LG === 'en' ? 'ℹ️ Chinese (中文) takes longer to load than the other languages — please wait.' : 'ℹ️ Китайский (中文) загружается дольше остальных языков — после выбора подождите.'; g.insertAdjacentElement('afterend', n) }
+      else if (!reg && old) old.remove() }
     g.querySelectorAll('button[data-lg=ru],button[data-lg=en]').forEach(b => { if (!b.dataset.zhb) { b.dataset.zhb = 1; b.addEventListener('click', () => { if (ZH) setZH(false, true) }, true) } });
   }
 
