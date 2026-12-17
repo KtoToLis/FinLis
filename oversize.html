@@ -83,6 +83,23 @@ html.mob.kb #mnav{display:none}
 #mnav button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.mob[data-mp=L] #mnav [data-mp=L],html.mob[data-mp=M] #mnav [data-mp=M],html.mob[data-mp=X] #mnav [data-mp=X]{color:var(--or);border-top-color:var(--or)}
 #mnav button:focus-visible{outline:3px solid var(--or);outline-offset:-3px}
+/* ---------- эксперимент: левая панель выезжает по кнопке ☰ (html.mob.dr) ---------- */
+#dtop,#drbg{display:none}
+html.mob.dr #dtop{display:flex;align-items:center;gap:6px;flex:none;height:48px;padding:0 10px 0 4px;background:#000;border-bottom:1px solid #2f2f2f;color:#fff}
+#dtop button{width:46px;height:46px;border:0;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0;color:#fff;cursor:pointer}
+#dtop button i{display:block;width:22px;height:2.5px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}
+html.dr-open #dtop button i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}html.dr-open #dtop button i:nth-child(2){opacity:0}html.dr-open #dtop button i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+#dtop button:focus-visible{outline:3px solid var(--or);outline-offset:-2px}
+#dtop #dtitle{font:700 17px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html.mob.dr #mnav [data-mp=L]{display:none}
+html.mob.dr #L{position:fixed!important;inset:var(--dry,96px) auto var(--drb,0px) 0;width:min(86vw,340px)!important;height:auto!important;
+  visibility:hidden;opacity:1;pointer-events:none;transform:translateX(-106%);transition:transform .25s ease,visibility 0s .25s;z-index:60;border-right:1px solid #2f2f2f!important;box-shadow:8px 0 28px rgba(0,0,0,.55)}
+html.mob.dr.dr-open #L{visibility:visible;pointer-events:auto;transform:none;transition:transform .25s ease,visibility 0s}
+html.mob.dr #ov{z-index:70}
+html.mob.dr #drbg{position:fixed;inset:var(--dry,96px) 0 var(--drb,0px) 0;background:rgba(0,0,0,.55);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
+html.mob.dr.dr-open #drbg{display:block;opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){html.mob.dr #L,html.mob.dr #drbg,#dtop button i{transition:none}}
+
 
 /* ---------- крупнее зоны нажатия, поля ввода без авто-зума iOS ---------- */
 html.mob input,html.mob select,html.mob textarea{font-size:16px!important}
@@ -7879,6 +7896,7 @@ render();
   const animOff = () => { try { return localStorage.getItem('ig-noanim') === '1' } catch (e) { return false } };
   const animApply = () => { const off = animOff(); document.documentElement.classList.toggle('noanim', off); window.IG_NOANIM = off };
   animApply();
+  acts.drtog = () => { try { FLDR.toggle() } catch (e) {} if (Q('#igw [data-set]')) settings() };
   acts.iganim = () => { try { localStorage.setItem('ig-noanim', animOff() ? '0' : '1') } catch (e) {} animApply(); render(); if (Q('#igw [data-set]')) settings() };
 
   /* ---------- «+» (новый портфель) — окно как у «Банка» ---------- */
@@ -7914,6 +7932,7 @@ render();
       <div class="sw-row"><div><b>💱 ${T('Валюта', 'Currency')}</b><small>${T('Курс Мосбиржи: рубли, доллары или евро.', 'Moscow Exchange rate: rubles, dollars or euros.')}</small></div>${seg('setcurs', [['rub', 'RUB ₽'], ['usd', 'USD $'], ['eur', 'EUR €']], cur)}</div>
       <div class="sw-row"><div><b>🌐 ${T('Язык', 'Language')}</b></div>${seg('setlg', [['ru', 'RU'], ['en', 'EN'], ['zh', '中文']], window.ZH ? 'zh' : (en ? 'en' : 'ru'))}</div>
       <div class="sw-row"><div><b>🌓 ${T('Тема', 'Theme')}</b></div>${seg('settheme', [['dark', T('Тёмная', 'Dark')], ['light', T('Светлая', 'Light')]], TH === 'light' ? 'light' : 'dark')}</div>
+      ${window.FLDR && FLDR.mob() ? `<div class="sw-row"><div><b>📱 ${T('Боковое меню ☰', 'Side menu ☰')}</b><small>${T('Эксперимент: левая панель выезжает по кнопке ☰ вверху. Выключите, чтобы вернуть нижнюю кнопку «Меню».', 'Experiment: the left panel slides in with the ☰ button. Turn off to bring back the bottom Menu button.')}</small></div><button class="sw" role="switch" aria-checked="${FLDR.on()}" aria-label="${T('Боковое меню', 'Side menu')}" data-a="drtog"></button></div>` : ''}
       <div class="sw-row"><div><b>🎞 ${T('Анимации', 'Animations')}</b></div><button class="sw" role="switch" aria-checked="${!animOff()}" aria-label="${T('Анимации', 'Animations')}" data-a="iganim"></button></div>
       <div class="sw-row"><div><b>🦊 ${T('Обучение Финиса по разделам', 'Finis section guides')}</b><small>${T('При первом открытии нового раздела лис проводит короткое обучение.', 'The first time you open a new section, the fox gives a short guide.')}</small></div><button class="sw" role="switch" aria-checked="${!S.tipsOff}" aria-label="${T('Подсказки Финиса', 'Finis tips')}" data-a="tipsw"></button></div>
       <div class="bkr"><button class="btn" data-a="tipsreset">${T('Показать обучение заново', 'Show guides again')}</button></div>
@@ -11421,19 +11440,40 @@ function thirdTab(){
 }
 function updNav(){
   setNb('L','☰',tr('menu'));setNb('M','💼',tr('assets'));{const sp=nav.querySelector('#mnset span');if(sp&&sp.textContent!==tr('settings'))sp.textContent=tr('settings')}
-  const t=thirdTab();setNb('X',t[0],t[1]);
+  const t=thirdTab();setNb('X',t[0],t[1]);{const dt=D.getElementById('dtitle');if(dt){const x=t[0]+' '+t[1];if(dt.textContent!==x)dt.textContent=x}}
   nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.mp===H.dataset.mp?'page':'false'));
 }
+
+/* ---------- боковое меню ☰ (эксперимент): левая панель выезжает поверх экрана ---------- */
+const DR_KEY='fl-drawer';
+const drOn=()=>{try{return localStorage.getItem(DR_KEY)!=='0'}catch(e){return true}};
+const isDr=()=>H.classList.contains('dr');
+let drawerOpen=false;
+const top=D.createElement('div');top.id='dtop';
+top.innerHTML='<button type="button" id="drbtn" aria-label="Меню" aria-controls="L" aria-expanded="false"><i></i><i></i><i></i></button><span id="dtitle"></span>';
+const bg=D.createElement('div');bg.id='drbg';
+{const app=D.querySelector('.app');if(app&&app.parentNode){app.parentNode.insertBefore(top,app)}else D.body.appendChild(top);D.body.appendChild(bg)}
+function drOpen(){if(!isDr())return;if(!drawerOpen){try{history.pushState({mp:H.dataset.mp},'')}catch(e){}}drawerOpen=true;H.classList.add('dr-open');const b=D.getElementById('drbtn');if(b){b.setAttribute('aria-expanded','true');b.setAttribute('aria-label',lang()==='en'?'Close menu':lang()==='zh'?'关闭菜单':'Закрыть меню')}const l=$('#L');if(l)l.scrollTop=0;try{H.style.setProperty('--dry',Math.round(top.getBoundingClientRect().bottom)+'px');{const nv=D.getElementById('mnav');if(nv&&nv.offsetParent!==null||nv&&getComputedStyle(nv).display!=='none')H.style.setProperty('--drb',Math.max(0,Math.round(innerHeight-nv.getBoundingClientRect().top))+'px')}}catch(e){}syncOb()}
+function drClose(){if(!drawerOpen&&!H.classList.contains('dr-open'))return;drawerOpen=false;H.classList.remove('dr-open');const b=D.getElementById('drbtn');if(b){b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',tr('menu'))}syncOb()}
+function drApply(){const on=isMob()&&drOn();H.classList.toggle('dr',on);if(!on)drClose();else{const b=D.getElementById('drbtn');if(b&&!drawerOpen)b.setAttribute('aria-label',tr('menu'))}}
+top.addEventListener('click',e=>{if(e.target.closest('#drbtn'))drawerOpen?drClose():drOpen()});
+bg.addEventListener('click',drClose);
+D.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerOpen&&!modalOpen())drClose()});
+{let tx=0,ty=0,tm=false;
+ D.addEventListener('touchstart',e=>{if(!isDr()||!e.touches[0])return;tx=e.touches[0].clientX;ty=e.touches[0].clientY;tm=drawerOpen||tx<24},{passive:true});
+ D.addEventListener('touchend',e=>{if(!tm||!e.changedTouches[0])return;const t=e.changedTouches[0],dx=t.clientX-tx;tm=false;if(Math.abs(t.clientY-ty)>70)return;if(!drawerOpen&&dx>70&&tx<24)drOpen();else if(drawerOpen&&dx<-70)drClose()},{passive:true})}
+window.FLDR={mob:isMob,on:isDr,toggle(){try{localStorage.setItem(DR_KEY,drOn()?'0':'1')}catch(e){}drApply();if(H.dataset.mp==='L'&&isDr())H.dataset.mp='X';updNav();syncOb()}};
 
 /* ---------- переключение панелей (+ кнопка «Назад» на телефоне) ---------- */
 function setPane(p,push){
   if(!/^[LMX]$/.test(p))return;
+  if(isDr()){if(p==='L'){drOpen();return}drClose()}
   const same=H.dataset.mp===p;H.dataset.mp=p;
   if(!same&&push&&isMob()){try{history.pushState({mp:p},'')}catch(e){}}
   updNav();syncOb();
 }
 nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mp]');if(b)setPane(b.dataset.mp,true)});
-addEventListener('popstate',e=>{const p=e.state&&e.state.mp;if(p&&isMob())setPane(p,false)});
+addEventListener('popstate',e=>{if(drawerOpen){drClose();return}const p=e.state&&e.state.mp;if(p&&isMob())setPane(p,false)});
 
 /* ---------- куда переходить после нажатия ---------- */
 const L_STAY=new Set(['cur','nf','lang','theme','newp','rs','rs2','wn','wnclose']);
@@ -11442,6 +11482,7 @@ function route(a,from){
   if(!isMob())return;
   if(a==='asset'){setPane('X',true);return}
   if(from==='L'){
+    if(isDr()&&!/^(cur|nf|lang|theme)$/.test(a))drClose();
     if(L_STAY.has(a)||modalOpen())return;
     setPane(a==='exch'?'M':'X',true);
   }
@@ -11471,14 +11512,14 @@ const paneOf=el=>{const n=el&&el.closest&&el.closest('#L,#M,#X');return n?n.id:'
 function syncOb(){
   const p=D.getElementById('obp');if(!p)return;
   let vis=true;
-  try{if(isMob()&&typeof OBSEL!=='undefined'&&OBSEL){const el=D.querySelector(OBSEL),pn=paneOf(el);if(pn&&pn!==H.dataset.mp)vis=false}}catch(e){}
+  try{if(isMob()&&typeof OBSEL!=='undefined'&&OBSEL){const el=D.querySelector(OBSEL),pn=paneOf(el);const cp=isDr()?(pn==='L'?(drawerOpen?'L':'-'):H.dataset.mp):H.dataset.mp;if(pn&&pn!==cp)vis=false}}catch(e){}
   p.style.visibility=vis?'':'hidden';
 }
 if(typeof obPaint==='function'){const o0=obPaint;obPaint=function(){const x=o0.apply(this,arguments);try{syncOb()}catch(e){}return x}}
 /* обучение/подсветка вызывают scrollIntoView на нужном элементе — заодно открываем его панель */
 const siv=Element.prototype.scrollIntoView;
 Element.prototype.scrollIntoView=function(){
-  try{if(isMob()){const pn=paneOf(this);if(pn&&pn!==H.dataset.mp)setPane(pn,false)}}catch(e){}
+  try{if(isMob()){const pn=paneOf(this);if(isDr()&&drawerOpen&&pn&&pn!=='L')drClose();else if(pn&&(pn!==H.dataset.mp||(isDr()&&pn==='L'&&!drawerOpen)))setPane(pn,false)}}catch(e){}
   return siv.apply(this,arguments);
 };
 
@@ -11490,6 +11531,7 @@ D.addEventListener('focusout',()=>setTimeout(()=>{const a=D.activeElement;if(!a|
 /* ---------- включение / выключение режима ---------- */
 function startPane(){
   try{
+    if(isDr()){if(S.view==='ex'&&!S.asset)return'M';return'X'}
     if(!S.ports||!S.ports.length)return'L';
     if(S.view==='ex'&&!S.asset)return'M';
     return'X';
@@ -11497,7 +11539,7 @@ function startPane(){
 }
 function apply(){
   const on=want();
-  H.classList.toggle('mob',on);
+  H.classList.toggle('mob',on);drApply();
   if(on&&!H.dataset.mp){
     const p=H.dataset.mp&&/^[LMX]$/.test(H.dataset.mp)?H.dataset.mp:startPane();
     H.dataset.mp=p;
@@ -11514,7 +11556,7 @@ function once(){
   if(!first)return;
   try{if(typeof S==='undefined'||!D.querySelector('#L .me'))return}catch(e){return}
   first=0;
-  if(isMob()){const p=startPane();H.dataset.mp=p;try{history.replaceState({mp:p},'')}catch(e){}updNav()}
+  if(isMob()){const p=startPane();H.dataset.mp=p;try{history.replaceState({mp:p},'')}catch(e){}updNav();}
 }
 setTimeout(once,400);setTimeout(once,1500);
 })();
