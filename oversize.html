@@ -1020,7 +1020,7 @@ const AGE_KEY = 'sim-age-v1';
 const LIMITS = IG.LIMITS = { minor: 10000, adult: 1e9 };   // ₽ в игровой день; adult — подберите под баланс игры
 IG.age = {
   KEY: AGE_KEY,
-  WARN: 'Учтите: если вы хотите пополнять портфель больше чем на 10 000 ₽ в день — укажите, что вам больше 18 лет. Если хотите реалистичности (как в настоящем юниорском брокерском счёте с лимитами) — оставляйте меньше 18.',
+  WARN: 'Учтите: до 18 лет портфель можно пополнять не больше чем на 10 000 ₽ в сутки — как на настоящем юниорском брокерском счёте. С 18 лет ограничения нет. Дата рождения сохранится и в вашем профиле.',
   state() { return lsGet(this.KEY, null) },
   ageOf(bd) { const d = new Date(bd + 'T00:00:00'), n = new Date(); if (isNaN(d)) return null; let a = n.getFullYear() - d.getFullYear(); if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--; return a },
   isAdult() { const s = this.state(); if (!s) return false; if (s.bd) { const a = this.ageOf(s.bd); if (a != null) return a >= 18 } return !!s.adult },   // {adult, bd:'YYYY-MM-DD', at}
@@ -1039,15 +1039,15 @@ IG.age = {
   applyLimit() { if (root.TOPUP) { const ad = this.isAdult(); root.TOPUP.lim = this.limit(); root.TOPUP.cd = IG.TIMES.TOPUP_CD; root.TOPUP.win = IG.TIMES.TOPUP_WIN } if (IG.wineAchSync) { try { IG.wineAchSync() } catch (e) {} } },
   /* окно «Сколько вам лет?» (вызывается при первом запуске, пока в localStorage нет ответа) */
   html() {
-    return `<div id="agegate" role="dialog" aria-modal="true" aria-labelledby="ageh" style="position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;background:rgba(0,0,0,.75);padding:14px"><div style="background:linear-gradient(180deg,#22252c,#16181d);color:#efe9da;border:1px solid #3a3f4a;border-radius:20px;padding:24px;max-width:440px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.6)"><h3 id="ageh" style="margin:0 0 8px;font-size:24px;color:#fff4d6">Сколько вам лет?</h3><p style="font-size:14px;margin:0 0 12px;color:#a9a59a">От возраста зависит лимит пополнения портфеля.</p><input id="agev" type="number" min="1" max="120" step="1" inputmode="numeric" placeholder="Возраст, лет" style="width:100%;padding:12px;font-size:20px;box-sizing:border-box;border-radius:12px;border:1px solid #3a3f4a;background:#101216;color:#fff"><p id="agew" style="display:none;font-size:14px;margin:12px 0;line-height:1.45;color:#ffd982"></p><div id="ager" class="er" role="alert" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="agego" class="btn" style="flex:1">Продолжить</button><button id="agecn" class="btn" style="display:none;flex:1">Оставить меньше 18</button><button id="age18" class="btn" style="display:none;flex:1">Мне больше 18</button></div></div></div>`
+    return `<div id="agegate" role="dialog" aria-modal="true" aria-labelledby="ageh" style="position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;background:rgba(0,0,0,.75);padding:14px"><div style="background:linear-gradient(180deg,#22252c,#16181d);color:#efe9da;border:1px solid #3a3f4a;border-radius:20px;padding:24px;max-width:440px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.6)"><h3 id="ageh" style="margin:0 0 8px;font-size:24px;color:#fff4d6">Дата рождения</h3><p style="font-size:14px;margin:0 0 12px;color:#a9a59a">От возраста зависит лимит пополнения портфеля. Дата рождения попадёт в ваш профиль и не показывается другим игрокам.</p><input id="agev" type="date" min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" aria-label="Дата рождения" style="width:100%;padding:12px;font-size:20px;box-sizing:border-box;border-radius:12px;border:1px solid #3a3f4a;background:#101216;color:#fff"><p id="agew" style="display:none;font-size:14px;margin:12px 0;line-height:1.45;color:#ffd982"></p><div id="ager" class="er" role="alert" style="min-height:18px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="agego" class="btn" style="flex:1">Продолжить</button><button id="agecn" class="btn" style="display:none;flex:1">Понятно, продолжить</button><button id="age18" class="btn" style="display:none;flex:1">Мне больше 18</button></div></div></div>`
   },
   mount(onDone) {
     const d = root.document; if (!d) return; d.body.insertAdjacentHTML('beforeend', this.html());
-    const $ = s => d.querySelector(s), done = (adult, age) => { this.confirm(adult, null, age); $('#agegate').remove(); onDone && onDone(adult) };
+    const $ = s => d.querySelector(s), done = (adult, age) => { this.confirm(adult, this._bd || null, age); $('#agegate').remove(); onDone && onDone(adult) };
     const reset = () => { $('#agew').style.display = 'none'; $('#agecn').style.display = 'none'; $('#age18').style.display = 'none'; $('#agego').style.display = '' };
-    const go = () => { const r = this.submitAge($('#agev').value); if (!r.ok) { $('#ager').textContent = r.err; return }
+    const go = () => { this._bd = $('#agev').value; const r = this.submit(this._bd); if (!r.ok) { $('#ager').textContent = r.err; return }
       if (r.adult) return done(true, r.age);
-      $('#ager').textContent = ''; $('#agew').style.display = 'block'; $('#agew').textContent = r.warn; $('#agego').style.display = 'none'; $('#agecn').style.display = ''; $('#age18').style.display = '';
+      $('#ager').textContent = ''; $('#agew').style.display = 'block'; $('#agew').textContent = r.warn; $('#agego').style.display = 'none'; $('#agecn').style.display = ''; $('#age18').style.display = 'none';
       $('#agecn').onclick = () => done(false, r.age); $('#age18').onclick = () => done(true, r.age) };
     $('#agego').onclick = go; $('#agev').addEventListener('input', reset);
     $('#agev').addEventListener('keydown', e => { if (e.key === 'Enter' && $('#agego').style.display !== 'none') go() });
@@ -1590,6 +1590,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   const GUESTID = '~guest';
   try { if (/[?&]guest=1(&|$)/.test(location.search)) { ss.setItem('ig-user', GUESTID); ss.setItem('ig-auth', '1') } } catch (e) {}
   try { if (ss.getItem('ig-user') === GUESTID && ss.getItem('ig-auth') === '1') { window.IG_DEMO = true; document.documentElement.classList.add('demo'); const ak = 'sim-age-v1:' + GUESTID; if (!localStorage.getItem(ak)) localStorage.setItem(ak, JSON.stringify({ adult: true, bd: null, age: null, at: Date.now() })) } } catch (e) {}   /* демо: взрослый режим, без лимитов пополнения */
+  const AUTORM = () => { try { if (/tgWebApp/.test(location.hash) || window.Capacitor) ls.setItem('ig-auto-rm', '1'); return ls.getItem('ig-auto-rm') === '1' || !!window.Capacitor } catch (e) { return false } };   /* в Telegram и в приложении вход запоминается по умолчанию */
   try { if (!ss.getItem('ig-user')) { const rm = jget('ig-remember-v1', null); if (rm && rm.u && accts()[rm.u] && Date.now() - rm.t < 90 * 864e5) { ss.setItem('ig-user', rm.u); ss.setItem('ig-auth', '1'); jset('ig-remember-v1', { u: rm.u, t: Date.now() }) } } } catch (e) {}   /* «сохранить вход»: 90 дней с продлением */
   const authed = () => { try { const u = user(); return !!u && ss.getItem('ig-auth') === '1' && (u === GUESTID || !!accts()[u]) } catch (e) { return false } };
 
@@ -1684,7 +1685,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   function finish(name) { try { ss.setItem('ig-user', name); ss.setItem('ig-auth', '1') } catch (e) {} try { if (pend && pend.rm && pend.name === name) ls.setItem('ig-remember-v1', JSON.stringify({ u: name, t: Date.now() })); else ls.removeItem('ig-remember-v1') } catch (e) {} location.reload() }
 
   function screenLogin(msg) { scr = { f: screenLogin, a: [msg] };
-    card(`<p>Войдите в аккаунт, чтобы продолжить игру.</p><label for="igu">Логин</label><input id="igu" autocomplete="username" autofocus><label for="igp">Пароль</label><input id="igp" type="password" autocomplete="current-password"><label class="ig-rm"><input type="checkbox" id="igrm"> Сохранить вход на этом устройстве</label><div class="er">${msg || ''}</div><button id="igok">Войти</button><button class="g" id="igreg">Регистрация</button>`);
+    card(`<p>Войдите в аккаунт, чтобы продолжить игру.</p><label for="igu">Логин</label><input id="igu" autocomplete="username" autofocus><label for="igp">Пароль</label><input id="igp" type="password" autocomplete="current-password"><label class="ig-rm"><input type="checkbox" id="igrm"${AUTORM() ? ' checked' : ''}> Сохранить вход на этом устройстве</label><div class="er">${msg || ''}</div><button id="igok">Войти</button><button class="g" id="igreg">Регистрация</button>`);
     const go = async () => {
       if (!subtle) return err('Нужен защищённый контекст (https или localhost) для проверки пароля');
       const n = key($('#igu').value), lk = lockOf(n); let a = accts()[n];
@@ -1699,7 +1700,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       $('#igok').disabled = true; const h = await kdf($('#igp').value, s2b(a.salt)); $('#igok').disabled = false;
       if (!eq(h, a.hash)) { bump(n, false); return err('Неверный логин или пароль') }
       if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { await IGC.afterLogin(n, a.name, $('#igp').value, !!a.legacy) } catch (e) {} $('#igok').disabled = false }
-      bump(n, true); pend = { name: n, rm: !!($('#igrm') && $('#igrm').checked) }; IG.tfa.KEY = 'sim-2fa-v1:' + n;
+      bump(n, true); pend = { name: n, rm: $('#igrm') ? !!$('#igrm').checked : AUTORM() }; IG.tfa.KEY = 'sim-2fa-v1:' + n;
       finish(n);
     };
     $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igreg').onclick = () => screenReg();
@@ -1717,7 +1718,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (window.IGC) { $('#igok').disabled = true; const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; let cr = null; try { cr = await IGC.register(raw, p) } catch (e) {} $('#igok').disabled = false; if (cr && cr.err) return err(cr.msg) }
       $('#igok').disabled = true; const salt = crypto.getRandomValues(new Uint8Array(16)), hash = await kdf(p, salt);
       all[n] = { name: raw, salt: b2s(salt), hash, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all);
-      pend = { name: n }; finish(n);
+      pend = { name: n, rm: AUTORM() }; finish(n);
     };
     $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igbk').onclick = () => screenLogin();
   }
@@ -2042,7 +2043,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       '#igc-modal .ic-mc{position:relative;width:min(420px,100%);max-height:100%;overflow:auto;background:var(--cd,#fff);color:var(--ink,#222);border:1px solid var(--ln,#ddd);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px}' +
       '#igc-modal .ic-x{position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;font-size:18px;min-width:40px;min-height:40px;border-radius:10px;padding:0}' +
       '#igc-modal .ic-in{display:flex;flex-direction:column;gap:10px;padding-top:6px}#igc-modal .ic-head{display:flex;gap:12px;align-items:center;padding-right:30px}' +
-      '.ic .ic-bd{display:inline-block;margin-right:4px;font-size:14px}.ic .ic-adm{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;background:#d32f2f;color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:1px}' +
+      '.ic .ic-bd{display:inline-block;margin-right:4px;font-size:14px}.ic .ic-pn{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.ic .ic-pn .ic-bd,.ic .ic-pn .ic-adm,.ic .ic-pn .ic-tag{margin:0}.ic .ic-adm{display:inline-block;margin:0 6px 0 5px;padding:1px 6px;line-height:1.35;border-radius:6px;background:#d32f2f;color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;vertical-align:1px}' +
       '.ic .ic-lnk{color:var(--or,#c60);text-decoration:underline;word-break:break-all}' +
       '.ic .ic-l.ic-wp{background-color:transparent}.ic .ic-wp .ic-m{background:rgba(15,15,20,.72);color:#fff}.ic .ic-wp .ic-m.ic-me{background:rgba(255,153,0,.9);color:#000}.ic .ic-wp .ic-e{color:#fff;background:rgba(0,0,0,.5);border-radius:12px;margin:auto;padding:10px 16px}.ic .ic-wpl .ic-m{background:rgba(255,255,255,.85);color:#111}.ic .ic-wp .ic-m small{opacity:.8}' +
       '.ic .ic-rg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.ic .ic-rc{display:flex;gap:8px;align-items:center;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--ln,#ccc);background:none;color:inherit;min-height:48px;margin:0;width:auto;font-size:14px}.ic .ic-rc.ic-on{border-color:#d32f2f;background:rgba(211,47,47,.15);font-weight:700}.ic .ic-ri{font-size:20px}' +
@@ -2462,7 +2463,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   function personRow(p, extra) {
     var nk = el('button', { type: 'button', class: 'ic-nk', text: p.nick }); nk.onclick = function () { openProfile(p.id, p.nick) };
     var sub = [p.lvl, p.role === 'owner' ? t('ownerL') : ''].filter(Boolean).join(' · ');
-    var row = el('div', { class: 'ic-p' }, [avEl(p.av, p.nick, 36), el('div', { class: 'ic-pi' }, [nk, el('small', { text: sub })])]);
+    var row = el('div', { class: 'ic-p' }, [avEl(p.av, p.nick, 36), el('div', { class: 'ic-pi' }, [el('div', { class: 'ic-pn' }, chipsFor(p.id).concat([nk])), el('small', { text: sub })])]);
     if (extra && extra.length) row.appendChild(el('div', { class: 'ic-ac' }, extra)); return row;
   }
   function friendsView(host) {
@@ -2885,7 +2886,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   }
   function watchHosts() {
     if (mo || !window.MutationObserver) return; var sched = false;
-    mo = new MutationObserver(function () { kbFix(); if (!sched) { sched = true; requestAnimationFrame(function () { sched = false; scanHosts() }) } });
+    mo = new MutationObserver(function () { kbFix(); if (sched) return; sched = true; try { scanHosts() } finally { sched = false } });
     mo.observe(document.body, { childList: true, subtree: true }); scanHosts();
   }
 
@@ -4579,7 +4580,7 @@ CB3.pier={x:1130,z:600,sign:'⚓',pw:190,pd:190,parts:[
  const ant=(id,top,x,z,h)=>add(id,top,[[2,2,h,x,z,'#cfd3dd'],[16,2,2,x,z,'#cfd3dd',h*.7],[10,2,2,x,z,'#cfd3dd',h*.45]]);
  rim('watch',116,162,122,0,'#5c371d');ac('watch',116,-45,-20);vent('watch',116,40,25);ant('watch',116,50,-30,34);
  rim('flat',260,120,120,0,'#6c7488');ac('flat',260,-46,40);vent('flat',260,46,-44);vent('flat',260,-46,-44);ant('flat',304,0,0,26);add('flat',304,[[14,2,10,10,0,'#cfd3dd']]);
- rim('clan',150,132,132,0,'#6b5a8a',2,3);ac('clan',150,-20,25);vent('clan',150,22,-22);
+ ac('clan',150,-20,25);vent('clan',150,22,-22);
  rim('bank',110,158,112,0,'#8b8272');ac('bank',110,-48,18);vent('bank',110,-30,-30);vent('bank',110,34,-30);ant('bank',110,55,10,30);
  rim('dealer',58,170,80,-30,'#c0392b');ac('dealer',58,-55,-40);ac('dealer',58,-30,-40);vent('dealer',58,30,-25);ant('dealer',58,62,-35,32);
  rim('cafe',64,110,80,-20,'#6b3f2a');add('cafe',64,[[10,10,24,-34,-30,'#8a8f99'],[14,14,3,-34,-30,'#4d535e',24]]);vent('cafe',64,18,-30);ac('cafe',64,30,-10);
@@ -5834,7 +5835,7 @@ let SNAKE_PTS = [];
       const beacon = (x, z, y) => B(4, 4, 4, x, z, y, '#ff4d3d');
       add('watch', [posts(116, 162, 122, 0, '#5c371d'), hatch(-8, 30, 116, 18, 14, '#6e4b2c'), tank(-55, 35, 116)]);
       add('flat', [posts(260, 120, 120, 0, '#6c7488'), tank(-50, 54, 260), hatch(50, 48, 260, 14, 12, '#6c7488'), beacon(0, 0, 330)]);
-      add('clan', [posts(150, 132, 132, 0, '#6b5a8a'), hatch(0, -45, 150, 18, 14, '#6b5a8a'), solar(-30, 45, 150, 3), dish(35, 28, 150)]);
+      add('clan', [hatch(0, -45, 150, 18, 14, '#6b5a8a'), solar(-30, 45, 150, 3), dish(35, 28, 150)]);
       add('bank', [posts(110, 158, 112, 0, '#8b8272'), tank(-60, -35, 110), hatch(5, -5, 110, 24, 18, '#bdb29a'), beacon(55, 10, 140)]);
       add('dealer', [posts(58, 170, 80, -30, '#c0392b'), solar(-10, -5, 58, 4), beacon(62, -35, 90)]);
       add('cafe', [posts(64, 110, 80, -20, '#6b3f2a'), dish(4, -8, 64)]);
@@ -7007,7 +7008,7 @@ let SNAKE_PTS = [];
        ================================================================= */
     const _v = new Vector3();
     function updateLabels() {
-      const W = inst.W, H = inst.H, zoom = inst.D0 / camera.position.distanceTo(controls.target), sc = clamp(.62 + .38 * Math.min(1, zoom), .62, 1);
+      const W = inst.W, H = inst.H, zoom = inst.D0 / camera.position.distanceTo(controls.target), sc = clamp(.62 + .38 * Math.min(1, zoom), .62, 1) * (document.documentElement.classList.contains('mob') ? .72 : 1);
       EXTRA.forEach(x => {
         const el = x.el; if (x.mesh && x.loc === inst.loc && (!x.adult || adultOK())) x.mesh.visible = true; if (!el) return;
         if (x.adult && x.mesh) x.mesh.visible = adultOK();
@@ -7939,7 +7940,7 @@ render();
       <div class="sw-row"><div><b>🦊 ${T('Обучение Финиса по разделам', 'Finis section guides')}</b><small>${T('При первом открытии нового раздела лис проводит короткое обучение.', 'The first time you open a new section, the fox gives a short guide.')}</small></div><button class="sw" role="switch" aria-checked="${!S.tipsOff}" aria-label="${T('Подсказки Финиса', 'Finis tips')}" data-a="tipsw"></button></div>
       <div class="bkr"><button class="btn" data-a="tipsreset">${T('Показать обучение заново', 'Show guides again')}</button></div>
       <div class="sw-row"><div><b>📄 ${T('Отчёты компаний в игре', 'Company reports in game')}</b><small>${T('Выключите, чтобы цены шли только с Мосбиржи: без игровых толчков цены от отчётов, окон и плашек «Вышел свежий отчёт».', 'Turn off so prices come only from the Moscow Exchange: no report price impulses, pop-ups or “new report” badges.')}</small></div><button class="sw" role="switch" aria-checked="${!S.noRep}" aria-label="${T('Отчёты компаний', 'Company reports')}" data-a="repsw"></button></div>
-      <div class="row"><span>ℹ️ ${T('Версия', 'Version')}</span><b>${window.ED_LABEL || 'v0.81'}</b></div>
+      <div class="row"><span>ℹ️ ${T('Версия', 'Version')}</span><b>${window.ED_LABEL || 'v0.8.2'}</b></div>
       <h4 class="stg">${T('Резервная копия и версия', 'Backup & version')}</h4>
       <div class="row"><span>💾 ${T('Версия сохранения', 'Save version')}</span><b>${typeof SAVE_V!=='undefined'?SAVE_V:'?'}</b></div>
       <div class="bkr"><button class="btn" data-a="sexp">${T('Скачать сохранение', 'Download save')}</button><button class="btn" data-a="simp">${T('Загрузить сохранение', 'Load save')}</button><button class="btn" data-a="wn">${T('Что нового', 'What’s new')}</button></div>
@@ -8271,7 +8272,7 @@ render();
     try { const p = typeof pfd === 'function' ? pfd() : (S.pf = S.pf || {}); if (p && !p.badge) p.badge = 'passport' } catch (e) {}
     safeSave(); return true;
   }
-  function check() { try { addAch(); if (finalize()) refreshAll(); accrue(); tickModal() } catch (e) { console.error('[gov]', e) } }
+  function check() { try { if (off().start && window.HardMode && !HardMode.isOn()) HardMode.enable(); addAch(); if (finalize()) refreshAll(); accrue(); tickModal() } catch (e) { console.error('[gov]', e) } }
   function refreshAll() { try { if (typeof render === 'function') render() } catch (e) {} if ($('#govm')) draw() }
 
   function setErr(m) { const e = $('#goverr'); if (e) e.textContent = m || ''; else if (m) { try { toast('⚠️ ' + m) } catch (x) {} } return false }
@@ -8279,6 +8280,7 @@ render();
     const o = off(); if (o.start) return false;
     if (!window.Pay || !Pay.spend(OPEN_FEE, { silent: true })) return setErr((window.Pay && Pay.lastError) || 'Нужна банковская карта');
     o.start = Date.now(); o.bal = 0; o.inc = 0; safeSave();
+    try { if (window.HardMode && !HardMode.isOn()) HardMode.enable() } catch (e) {}
     try { note('🏝 Заявка на офшорный счёт подана (−' + R(OPEN_FEE) + ' с карты). Регистрация — ' + REG_DAYS + ' дн.') } catch (e) {}
     refreshAll(); return true;
   }
@@ -8293,6 +8295,14 @@ render();
   }
   const skipRegistration = () => { const o = off(); if (!o.start) { o.start = Date.now() - REG; o.bal = 0; o.inc = 0 } else o.start = Math.min(o.start, Date.now() - REG); finalize(); safeSave(); refreshAll(); return info() };
   const reset = () => { delete S.offshore; safeSave(); refreshAll(); return true };
+  function shut() {
+    const o = off(); if (!o.start) return false;
+    if (!confirm(hasAccount() ? 'Закрыть офшорный счёт? Остаток вернётся на карту (комиссия ' + (EXIT_FEE * 100) + ' %), налоговые льготы пропадут. После этого Хардмод можно будет выключить.' : 'Отозвать заявку на офшорный счёт? Взнос не возвращается.')) return false;
+    if (hasAccount()) { accrue(); const b = rd(o.bal || 0), fee = rd(b * EXIT_FEE); if (b > 0) Pay.earn(b - fee) }
+    delete S.offshore; try { const p = typeof pfd === 'function' ? pfd() : null; if (p && p.badge === 'passport') p.badge = '' } catch (e) {}
+    safeSave(); try { if (window.note) note('🏝 Офшорный счёт закрыт. Хардмод теперь можно выключить в профиле') } catch (e) {}
+    refreshAll(); draw(); return true;
+  }
 
   /* ---------- стили окна ---------- */
   const CSS = `
@@ -8356,11 +8366,12 @@ render();
         <div class="gn" id="govleft">До открытия осталось: ${daysTxt(i.daysLeft)}</div>
         <div class="gp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(i.pct)}"><i id="govbar" style="width:${i.pct}%"></i></div>
         <div class="gm" id="govsub">${fmtCount(i.left)} · подано ${fmtDate(i.start)} · готово ${fmtDate(i.end)}</div></div>
+      <div class="gc"><button class="gb s" data-gov="shut" style="background:#7a1f1f;color:#fff">Отозвать заявку</button><p class="gm" style="margin:8px 0 0">💀 Пока заявка подана, Хардмод включён.</p></div>
       <div class="gc"><div class="gk" style="margin:0 0 6px">После открытия</div>${benefitsHTML(false)}</div>`;
     accrue(); const o = info();
     return `<div class="gc"><div class="gpass"><div class="ic">🏝</div><div><div class="gn">Офшорный счёт открыт</div><div class="gm">с ${fmtDate(o.openedAt)} · доход ${pct(YIELD)} годовых</div></div></div>
         <table class="gt" style="margin-top:10px"><tr><td>Баланс счёта</td><td><b>${money(o.balance)}</b></td></tr><tr><td>Начислено дохода (всего)</td><td><b>${money(o.income)}</b></td></tr><tr><td>Баланс карты</td><td>${money(Pay.bal())}</td></tr></table>
-        <div class="gin"><input id="govamt" type="number" min="1" step="any" inputmode="decimal" placeholder="Сумма, ₽"><button class="gb s" data-gov="dep" style="width:auto;margin:0">С карты</button><button class="gb s" data-gov="wd" style="width:auto;margin:0">На карту</button></div><div class="ge" id="goverr"></div></div>
+        <div class="gin"><input id="govamt" type="number" min="1" step="any" inputmode="decimal" placeholder="Сумма, ₽"><button class="gb s" data-gov="dep" style="width:auto;margin:0">С карты</button><button class="gb s" data-gov="wd" style="width:auto;margin:0">На карту</button></div><div class="ge" id="goverr"></div><button class="gb s" data-gov="shut" style="margin-top:10px;background:#7a1f1f;color:#fff">🔒 Закрыть офшорный счёт</button><p class="gm" style="margin:8px 0 0">💀 Пока счёт открыт, Хардмод включён и выключить его нельзя.</p></div>
       <div class="gc"><div class="gk" style="margin:0 0 6px">Налоговая лазейка · −50 %</div>${benefitsHTML(true)}</div>${realityHTML()}`;
   }
   function draw() {
@@ -8384,13 +8395,13 @@ render();
     const o = document.createElement('div'); o.id = 'govm'; document.body.appendChild(o); tickModal.last = status(); draw();
     o.addEventListener('click', e => {
       if (e.target === o) return close(); const t = e.target.closest('[data-gov]'); if (!t) return; const a = t.dataset.gov, inp = $('#govamt');
-      if (a === 'close') close(); else if (a === 'apply') { apply(); draw() } else if (a === 'dep') deposit(inp && inp.value); else if (a === 'wd') withdraw(inp && inp.value);
+      if (a === 'close') close(); else if (a === 'shut') shut(); else if (a === 'apply') { apply(); draw() } else if (a === 'dep') deposit(inp && inp.value); else if (a === 'wd') withdraw(inp && inp.value);
     });
     const b = o.querySelector('.gb,.gx'); if (b) b.focus();
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
   setInterval(() => { if ($('#govm') && !document.hidden) tickModal() }, 1000);
-  setInterval(check, 60000);
+  setInterval(check, 60000); setTimeout(check, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check() });
 
   function wrapProfile() {
@@ -8405,7 +8416,7 @@ render();
     profView.__gov = 1;
   }
   window.openGovernmentModal = open;
-  window.GovOffshore = { v: 2, REG_DAYS, OPEN_FEE, DISCOUNT, YIELD, state: info, apply, hasAccount, hasPassport: hasAccount, taxMult, deposit, withdraw, accrue, check, open, close, skipRegistration, reset };
+  window.GovOffshore = { v: 2, REG_DAYS, OPEN_FEE, DISCOUNT, YIELD, state: info, apply, hasAccount, hasPassport: hasAccount, taxMult, deposit, withdraw, accrue, check, open, close, skipRegistration, reset, shut, blocksHardmode: () => !!off().start };
   addAch(); wrapProfile(); check();
 })();
 </script>
@@ -9398,7 +9409,8 @@ render();
   const HardMode = window.HardMode = {
     CFG, state: () => hm(), isOn: () => !!hm().on,
     enable() { const h = hm(); if (h.on) return false; const now = Date.now(); Object.assign(h, { on: 1, startedAt: now, periodFrom: now, nextCheckAt: now + CFG.CHECK_DAYS * DAY, snap: snapshot(), log: h.log || [], fines: h.fines || 0, tickets: h.tickets || 0 }); safe(() => save()); say('💀 Хардмод включён: билеты на остров платные, раз в ' + CFG.CHECK_DAYS + ' дн. — налоговая проверка'); return true },
-    disable() { const h = hm(); h.on = 0; h.decl = null; safe(() => save()); this.renderPanel(); return true },
+    disable() { try { if (window.GovOffshore && GovOffshore.blocksHardmode && GovOffshore.blocksHardmode()) { say('💀 Хардмод нельзя выключить, пока открыт офшорный счёт. Закройте счёт у правительства острова.'); return false } } catch (e) {}
+    const h = hm(); h.on = 0; h.decl = null; safe(() => save()); this.renderPanel(); return true },
 
     /* --- платный переход на остров (каждый переход, в обе стороны) --- */
     chargeFare(dest) {
@@ -11194,7 +11206,7 @@ body:has(.pm-ov,#govm,.bkhost) #tut .tsp{box-shadow:0 0 0 3px var(--or)}
   /* --- настройки: переключатель подсказок --- */
   acts.tipsw = () => { S.tipsOff = S.tipsOff ? 0 : 1; save(); if (document.querySelector('#igw [data-set]') && typeof acts.igset === 'function') acts.igset() };
   acts.tipsreset = () => { S.tips = {}; S.tipsOff = 0; save(); safe(() => toast('🦊 ' + L2('Подсказки появятся снова', 'Tips will show again'))); if (document.querySelector('#igw [data-set]')) acts.igset() };
-  window.ED_LABEL = (ED === 'casual' ? 'Casual' : 'Oversize') + ' v0.81';
+  window.ED_LABEL = (ED === 'casual' ? 'Casual' : 'Oversize') + ' v0.8.2';
 })();
 
 /* ===== v0.79: дополнительный перевод RU→EN (кафе, управление) — выполняется ДО основного словаря ===== */
@@ -11352,8 +11364,8 @@ ${rowH(L2('Налоговый вычет 13 % (возврат НДФЛ)', 'Tax d
 <script>
 /* ===== v0.79-fix7: экспорт/импорт сохранения и окно «Что нового» ===== */
 (function(){
- const APP_VER='0.81', Lx=(r,e)=>(typeof LG!=='undefined'&&LG==='en')?e:r;
- const CHANGES=[["Здание «Клубы» в городе открыто. Клубы: эмблема, цвет, баннер, девиз, поиск по названию и тегу, закрытые клубы по приглашениям, тег до 6 символов.", "The Clubs building is open. Clubs: emblem, colour, banner, motto, search by name or tag, invite-only clubs, tags up to 6 characters."], ["В профиле видны баннер и статистика игрока. Уведомления в приложении, кнопка «Настройки» в нижней панели телефона, 2FA аккаунта на сервере.", "Profiles show a banner and stats. App notifications, a Settings button in the phone bottom bar, server-side account 2FA."], ["Облако: аккаунты, сохранения на сервере, вход с нескольких устройств.", "Cloud: accounts, server-side saves, sign-in from several devices."], ["Чат с аватарками и бейджами, друзья, клубы, лента с фото, жалобы на сообщения.", "Chat with avatars and badges, friends, clubs, a feed with photos, message reports."], ["Приватность профиля: «всем», «только друзьям» или «скрытно».", "Profile privacy: everyone, friends only, or hidden."], ["ИИ-разбор портфеля теперь в окне самого портфеля.", "The portfolio review now lives in the portfolio window."], ["Реферальная программа: приглашайте друзей за F-койны.", "Referral program: invite friends for F-coins."], ["Дивиденды и отчётность по данным Мосбиржи; защита от ссылок, QR и мата в чате.", "Dividends and reports from MOEX; link, QR and profanity filters in chat."]];
+ const APP_VER='0.8.2', Lx=(r,e)=>(typeof LG!=='undefined'&&LG==='en')?e:r;
+ const CHANGES=[["Версия v0.8.2. Дата рождения при входе теперь попадает и в профиль. Открытие офшорного счёта включает хард-мод (выключить его можно только закрыв счёт). Исправлены «Нора» в приложении, метки зданий и вход через Telegram.", "Version v0.8.2. Date of birth at sign-in now carries into the profile. Opening an offshore account turns on hard mode (it can be switched off only by closing the account). Fixes: Burrow scrolling in the app, building labels, sign-in via Telegram."], ["Здание «Клубы» в городе открыто. Клубы: эмблема, цвет, баннер, девиз, поиск по названию и тегу, закрытые клубы по приглашениям, тег до 6 символов.", "The Clubs building is open. Clubs: emblem, colour, banner, motto, search by name or tag, invite-only clubs, tags up to 6 characters."], ["В профиле видны баннер и статистика игрока. Уведомления в приложении, кнопка «Настройки» в нижней панели телефона, 2FA аккаунта на сервере.", "Profiles show a banner and stats. App notifications, a Settings button in the phone bottom bar, server-side account 2FA."], ["Облако: аккаунты, сохранения на сервере, вход с нескольких устройств.", "Cloud: accounts, server-side saves, sign-in from several devices."], ["Чат с аватарками и бейджами, друзья, клубы, лента с фото, жалобы на сообщения.", "Chat with avatars and badges, friends, clubs, a feed with photos, message reports."], ["Приватность профиля: «всем», «только друзьям» или «скрытно».", "Profile privacy: everyone, friends only, or hidden."], ["ИИ-разбор портфеля теперь в окне самого портфеля.", "The portfolio review now lives in the portfolio window."], ["Реферальная программа: приглашайте друзей за F-койны.", "Referral program: invite friends for F-coins."], ["Дивиденды и отчётность по данным Мосбиржи; защита от ссылок, QR и мата в чате.", "Dividends and reports from MOEX; link, QR and profanity filters in chat."]];
  let pending=null;
  const who=()=>{try{return IG.auth.user||'player'}catch(e){return 'player'}};
  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -11382,7 +11394,7 @@ ${rowH(L2('Налоговый вычет 13 % (возврат НДФЛ)', 'Tax d
   S=pending;pending=null;save();location.reload()}catch(e){toast('⚠️ '+Lx('Не удалось записать: возможно, нет места','Could not write: storage may be full'))}};
  acts.wnclose=()=>close();
  function showWN(){
-  open('<h3>🆕 '+Lx('Что нового','What’s new')+' · v0.81</h3><ul class="wn">'+CHANGES.map(x=>'<li>'+Lx(x[0],x[1])+'</li>').join('')+'</ul><button class="btn" data-a="wnclose">'+Lx('Понятно','Got it')+'</button>',1);
+  open('<h3>🆕 '+Lx('Что нового','What’s new')+' · v0.8.2</h3><ul class="wn">'+CHANGES.map(x=>'<li>'+Lx(x[0],x[1])+'</li>').join('')+'</ul><button class="btn" data-a="wnclose">'+Lx('Понятно','Got it')+'</button>',1);
   S.seenVer=APP_VER;save()}
  acts.wn=()=>showWN();
  (function chk(n){setTimeout(()=>{try{
