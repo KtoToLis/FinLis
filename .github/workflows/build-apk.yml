@@ -3,6 +3,13 @@
 name: Build APK
 on:
   workflow_dispatch:
+  # новая сборка при каждом обновлении файлов игры в main
+  push:
+    branches: [main]
+    paths: ['*.html', '*.js', '*.png', '*.webp', '*.webmanifest', 'package.json', 'capacitor.config.json', 'make-icons.py', 'russian_root_ca.*']
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -24,6 +31,8 @@ jobs:
           cp *.html *.js *.webp *.png *.webmanifest www/
           # В приложении сразу открываем игру, а не сайт-визитку
           echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=oversize.html">' > www/index.html
+          # номер сборки: приложение сравнивает его с последним релизом и предлагает обновиться
+          echo '{"build": ${{ github.run_number }}}' > www/build.json
       - name: Установить Capacitor
         run: npm install
       - name: Создать Android-проект
@@ -61,6 +70,10 @@ jobs:
           assert '<application' in s
           if 'networkSecurityConfig' not in s:
               s=s.replace('<application','<application android:networkSecurityConfig="@xml/network_security_config"',1)
+          # уведомления (Android 13+ спрашивает разрешение; в манифесте оно должно быть объявлено)
+          for perm in ('android.permission.POST_NOTIFICATIONS','android.permission.RECEIVE_BOOT_COMPLETED','android.permission.VIBRATE'):
+              if perm not in s:
+                  s=s.replace('<application','<uses-permission android:name="%s"/>\n    <application' % perm,1)
           open(p,'w',encoding='utf-8').write(s)
           print('manifest patched')
           PY
@@ -70,16 +83,39 @@ jobs:
           python3 make-icons.py
       - name: Скопировать игру в приложение
         run: npx cap sync android
+      - name: Номер версии (чтобы Android принимал обновление поверх старого)
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"v0.8.2\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - name: Собрать APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            # постоянный ключ подписи: приложение обновляется поверх установленного без удаления
+            ./gradlew assembleRelease
+            BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+            echo "$KS_B64" | base64 -d > /tmp/finlis.jks
+            $BT/zipalign -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+            $BT/apksigner sign --ks /tmp/finlis.jks --ks-pass env:KS_PASS --key-pass env:KS_PASS --ks-key-alias finlis --out ../FinLis.apk /tmp/aligned.apk
+            $BT/apksigner verify ../FinLis.apk
+            rm -f /tmp/finlis.jks
+            echo "SIGNED=release" >> $GITHUB_ENV
+          else
+            echo "::warning::Нет секретов KEYSTORE_B64 / KEYSTORE_PASS: собран debug-APK. Каждая такая сборка подписана новым ключом, поэтому обновить поверх установленного приложения не получится."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../FinLis.apk
+            echo "SIGNED=debug" >> $GITHUB_ENV
+          fi
       - name: Выложить в Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk FinLis.apk
-          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "FinLis APK" --notes "Android-приложение FinLis"
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "FinLis APK" --notes "build ${{ github.run_number }}"
           gh release upload apk-latest FinLis.apk --clobber
+          gh release edit apk-latest --notes "build ${{ github.run_number }} (${SIGNED})"
       - uses: actions/upload-artifact@v4
         with:
           name: FinLis-apk
