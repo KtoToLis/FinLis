@@ -16,14 +16,22 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
+      - name: Проверить, что файлы лежат на своих местах
+        run: |
+          ok=1
+          for f in oversize.html school.html index.html sw.js capacitor.config.json package.json; do
+            [ -f "$f" ] || { echo "::error::В корне репозитория нет файла $f"; ok=0; }
+          done
+          grep -q '"finlis-android"' package.json || { echo "::error::package.json в корне должен быть ANDROID-вариантом (в нём написано finlis-android). Сейчас там другой файл — загрузите правильный package.json в корень репозитория."; ok=0; }
+          [ "$ok" = 1 ] || exit 1
       - name: Собрать файлы игры в www
         # Берём все файлы сайта из корня репозитория (html, js, картинки, манифест). Архивы .zip не берём.
         run: |
@@ -85,7 +93,7 @@ jobs:
         run: npx cap sync android
       - name: Номер версии (чтобы Android принимал обновление поверх старого)
         run: |
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"v0.8.2\"/" android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"v0.7.0\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
       - name: Собрать APK
         working-directory: android

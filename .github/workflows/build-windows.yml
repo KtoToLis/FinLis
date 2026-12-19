@@ -23,10 +23,18 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
+      - name: Проверить, что файлы лежат на своих местах
+        run: |
+          ok=1
+          for f in oversize.html school.html windows/main.js windows/icon.png windows/package.json; do
+            [ -f "$f" ] || { echo "::error::Нет файла $f"; ok=0; }
+          done
+          grep -q '"finlis-windows"' windows/package.json || { echo "::error::windows/package.json должен быть WINDOWS-вариантом (в нём написано finlis-windows и electron). Сейчас там другой файл — загрузите правильный в папку windows."; ok=0; }
+          [ "$ok" = 1 ] || exit 1
       - name: Положить файлы игры в приложение
         run: |
           mkdir -p windows/app
