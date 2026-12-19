@@ -15,6 +15,27 @@ Third-party software included in or used by this project
   Ministry of Digital Development of the Russian Federation; they are included only so that the Android app and the
   quote proxy can reach the Moscow Exchange. They are not covered by this project's licence.
 
+Third-party 3D models
+---------------------
+The following 3D models were obtained from Sketchfab (https://sketchfab.com) under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0, http://creativecommons.org/licenses/by/4.0/). They are NOT covered by the Apache-2.0
+licence of this project. Each model was modified for use in the game (changes are noted below).
+
+- "ship" by elbenZ (https://sketchfab.com/elbenZ)
+  https://sketchfab.com/3d-models/ship-88a7b8f754044739b2a834d23eda533e
+  Changes: removed the flag and the stand; re-exported for use in this game.
+
+- "Rolex Datejust" by Yevhen Artamonov (https://sketchfab.com/YevhenArtamonov)
+  https://sketchfab.com/3d-models/rolex-datejust-9ad3e4c91e91405d9fc526c8ef496d0e
+  Changes: changed the colour of the dial; modified for use in this game.
+
+- "Woodland-mansion" by madexc (https://sketchfab.com/madexc)
+  https://sketchfab.com/3d-models/woodland-mansion-f1c7c62c6f874345a29aa81a184bc79b
+  Changes: removed an extra cube; modified for use in this game.
+
+- "PORSHE" by Batman KNIGHTs
+  Changes: changed the colour of the car; modified for use in this game.
+
 Market data
 -----------
 Quotes, dividends and company data come from the public ISS interface of the Moscow Exchange (MOEX). "MOEX" and
@@ -25,3 +46,4 @@ Artwork
 -------
 The source code is licensed under Apache-2.0. Original artwork of the project (the fox mascot "Finis", icons, banners)
 is © the project author(s) and is NOT covered by the Apache-2.0 licence unless a file says otherwise.
+The third-party 3D models listed above keep their own licence (CC BY 4.0) and authorship.
