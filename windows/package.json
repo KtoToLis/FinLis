@@ -11,8 +11,8 @@
     "dist": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.1.0",
+    "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "ru.finlis.app",
