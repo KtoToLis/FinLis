@@ -314,7 +314,14 @@ if (import.meta.main || Deno.env.get("SUPABASE_URL")) {
           ? { text: "🦊 Играть", web_app: { url: SITE } }
           : { text: "🦊 Играть", url: SITE }]] };
       }
-      try { await tg("sendMessage", body); } catch (e) { console.error("sendMessage", String(e)); }
+      try {
+        const r = await tg("sendMessage", body);
+        // если Telegram не принял кнопку Mini App, отправляем обычную ссылку-кнопку, чтобы ответ не пропал
+        if (!r.ok && a.play) {
+          body.reply_markup = { inline_keyboard: [[{ text: "🦊 Играть", url: SITE }]] };
+          await tg("sendMessage", body);
+        }
+      } catch (e) { console.error("sendMessage", String(e)); }
     }
     return new Response("ok");
   });
