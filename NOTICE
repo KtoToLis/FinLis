@@ -1,8 +1,6 @@
 FinLis — educational investing simulator
 Copyright 2026 ktotolis and FinLis contributors
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-
 Third-party software included in or used by this project
 ---------------------------------------------------------
 - Three.js (https://threejs.org) — MIT License. Loaded at run time for the 3D city view.
