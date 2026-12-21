@@ -46,6 +46,11 @@ in numeric order, deploy the three Edge Functions (`moex`, `register`, `tgbot` �
 and put your project URL and *publishable* (anon) key into the cloud configuration at the top of the game's cloud script.
 **Never put a `service_role` key or a Telegram bot token in the repository** — Edge Functions read them from
 Supabase secrets (`TG_BOT_TOKEN`, `TG_WEBHOOK_SECRET`, `CAPTCHA_SECRET`).
+After the secrets are set (or changed), open `https://<project>.supabase.co/functions/v1/tgbot?setup=<TG_WEBHOOK_SECRET>` once:
+the function sets the webhook, commands, the “Play” menu button and the bot description.
+
+> ⚠️ **Beta.** The servers may be moved to Russia, and it is not yet certain that all player progress will be kept.
+> If MOEX shows OFFLINE, a VPN may be the cause: turn it off and reload.
 
 **Android.** Run the *Build APK* workflow (it also runs on every push to `main`). The workflow produces `FinLis.apk`
 and publishes it under the `apk-latest` release; installed apps check that release and offer an update.
