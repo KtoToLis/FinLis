@@ -21,6 +21,17 @@ Quotes, dividends and company data come from the public ISS interface of the Mos
 "Moscow Exchange" are trademarks of their owner. FinLis is not affiliated with, endorsed by or sponsored by MOEX or by
 any company shown in the game. Company logos and names are used only to identify the securities.
 
+3D models
+---------
+The following 3D models come from Sketchfab and are licensed under Creative Commons Attribution 4.0 International
+(CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). They were modified by the project author as described.
+- "PORSHE" by Batman KNIGHTs — https://skfb.ly/oEWnK — CC BY 4.0. Changes: the car was recoloured from white to red.
+- "woodland-mansion" by madexc — https://skfb.ly/oHOtH — CC BY 4.0. Changes: an extra glass cube at the edge of the model was removed.
+- "ship" by elbenZ — https://skfb.ly/6nSEJ — CC BY 4.0. Changes: the stand was removed and the flag was recoloured white.
+- "Rolex Datejust" by Yevhen Artamonov — https://skfb.ly/pDJJv — CC BY 4.0. Changes: the dial colour was changed from green to red.
+These models are NOT covered by the Apache-2.0 licence of the source code. Their authors are not affiliated with
+FinLis and do not endorse it. "Rolex" is a trademark of its owner; FinLis is not affiliated with it.
+
 Artwork
 -------
 The source code is licensed under Apache-2.0. Original artwork of the project (the fox mascot "Finis", icons, banners)
