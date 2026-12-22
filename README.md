@@ -92,7 +92,8 @@ Windows builds are currently **not code-signed**, so Windows SmartScreen may sho
 
 ## Feedback
 
-Bug reports and ideas are welcome in Issues. The code is not open for reuse (see below), so pull requests are accepted only
+Questions, bug reports and ideas: use the [feedback form](https://forms.yandex.ru/u/6b298af46f1ca4d0aa277c2a) (the “Ask a question” button is also in the game, the site and the bot) or Issues.
+Legal: [User Agreement](https://ktotolis.github.io/FinLis/terms.html) · [Privacy Policy](https://ktotolis.github.io/FinLis/privacy.html) (sources: `terms.html`, `privacy.html`). The code is not open for reuse (see below), so pull requests are accepted only
 after agreement with the author; by sending one you allow the author to use it in the project.
 
 ## Licence

@@ -1,6 +1,6 @@
 /* FinLis service worker.
    Выпуская новую версию игры: поменяйте V. Поменяли файлы моделей: поменяйте M. */
-const V='070-6', SHELL='finlis-shell-'+V, M='p360-v2';
+const V='070-7', SHELL='finlis-shell-'+V, M='p360-v2';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(SHELL).then(c=>c.addAll(['oversize.html','manifest.webmanifest'])).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('finlis-')&&k!==SHELL)||(k.startsWith('p360-')&&k!==M)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

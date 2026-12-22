@@ -76,3 +76,7 @@ revoke all on function public.cleanup_logs() from public, anon, authenticated;
 grant execute on function public.bot_touch(bigint, text, text) to service_role;
 grant execute on function public.bot_stats() to service_role;
 grant execute on function public.cleanup_logs() to service_role;
+
+-- Необязательно: ежедневная очистка журналов (политика данных обещает хранить журнал попыток не дольше 30 дней).
+-- Включите расширение: Database → Extensions → pg_cron, затем выполните:
+-- select cron.schedule('finlis-cleanup', '17 3 * * *', 'select public.cleanup_logs()');
