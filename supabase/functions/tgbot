@@ -1,10 +1,14 @@
 // FinLis: Telegram-бот (Supabase Edge Function).
-// Команды: /start, /game, /price SBER, /index, /usd, /help. Кнопка «Играть» открывает игру внутри Telegram (Mini App).
-// Бот НЕ хранит данные игроков и ничего не знает об аккаунтах: он только показывает котировки и открывает сайт.
+// Команды: /start, /game, /price SBER, /catalog, /find <название>, /index, /usd, /help. Кнопка «Играть» открывает игру внутри Telegram (Mini App).
+// Бот НЕ хранит данные игроков и ничего не знает об аккаунтах: он показывает котировки и открывает сайт.
+// Статистика: бот считает только числа (id чата, дата, счётчики команд), тексты сообщений не сохраняются. Нужен supabase_patch11.sql.
+// Администратор видит сводку командой /stats (его Telegram-ID в секрете TG_ADMIN_IDS; свой ID показывает команда /id).
 //
 // Секреты функции (Supabase -> Edge Functions -> Secrets или `supabase secrets set`):
 //   TG_BOT_TOKEN       - токен от @BotFather
 //   TG_WEBHOOK_SECRET  - любая длинная случайная строка (латиница/цифры/_/-), её же передаём в setWebhook
+//   TG_ADMIN_IDS       - (необязательно) Telegram-ID администраторов через запятую: им доступна команда /stats
+// SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY Supabase подставляет в функцию сам (вручную задавать не нужно).
 // После деплоя и заполнения секретов один раз откройте в браузере:
 //   https://<проект>.supabase.co/functions/v1/tgbot?setup=<TG_WEBHOOK_SECRET>
 // Функция сама поставит вебхук, команды, кнопку «Играть» и описание бота.
@@ -14,6 +18,9 @@ const TOKEN = Deno.env.get("TG_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TG_WEBHOOK_SECRET") ?? "";
 const SITE = "https://ktotolis.github.io/FinLis/oversize.html";
 const ISS = "https://iss.moex.com/iss/";
+const SB_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";   // ключ остаётся только внутри функции
+const ADMINS = (Deno.env.get("TG_ADMIN_IDS") ?? "").split(/[\s,;]+/).filter((x: string) => /^\d{1,15}$/.test(x));
 
 // Сертификаты Минцифры (публичные, не секрет): корневой и два промежуточных.
 const ROOT_CAS = [
@@ -153,14 +160,107 @@ export function arrow(p: number | null): string {
 }
 
 export function parseCommand(text: string): { cmd: string; arg: string } | null {
-  const m = /^\/([a-zA-Z_]{1,32})(?:@[A-Za-z0-9_]{3,64})?(?:\s+(.{0,40}))?$/s.exec(text.trim());
+  const m = /^\/([a-zA-Z0-9_]{1,48})(?:@[A-Za-z0-9_]{3,64})?(?:\s+(.{0,60}))?$/s.exec(text.trim());
   return m ? { cmd: m[1].toLowerCase(), arg: (m[2] ?? "").trim() } : null;
 }
 
 export function cleanTicker(s: string): string | null {
   const t = s.trim().toUpperCase();
-  return /^[A-Z0-9]{2,12}$/.test(t) ? t : null;
+  return /^[A-Z0-9]{1,12}$/.test(t) ? t : null;
 }
+
+// безопасная строка поиска: буквы, цифры, пробел, точка, дефис
+export function cleanQuery(s: string): string | null {
+  const t = s.replace(/[^\p{L}\p{N} .\-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 30);
+  return t.length >= 2 ? t : null;
+}
+
+// Каталог: популярные бумаги Мосбиржи (для знакомства; цену и наличие бумаги бот проверяет на бирже).
+export const CATALOG: [string, [string, string][]][] = [
+  ["🏦 Банки и финансы", [["SBER", "Сбербанк"], ["VTBR", "ВТБ"], ["T", "Т-Технологии"], ["MOEX", "Московская биржа"], ["CBOM", "МКБ"], ["BSPB", "Банк Санкт-Петербург"]]],
+  ["🛢 Нефть и газ", [["LKOH", "Лукойл"], ["ROSN", "Роснефть"], ["GAZP", "Газпром"], ["NVTK", "Новатэк"], ["TATN", "Татнефть"], ["SNGS", "Сургутнефтегаз"]]],
+  ["⛏ Металлы и добыча", [["GMKN", "Норникель"], ["PLZL", "Полюс"], ["CHMF", "Северсталь"], ["NLMK", "НЛМК"], ["MAGN", "ММК"], ["ALRS", "Алроса"], ["RUAL", "Русал"]]],
+  ["💻 Технологии и интернет", [["YDEX", "Яндекс"], ["OZON", "Ozon"], ["POSI", "Positive Technologies"], ["VKCO", "VK"]]],
+  ["🛒 Потребительский сектор", [["MGNT", "Магнит"], ["X5", "X5 Group"]]],
+  ["📡 Связь и энергетика", [["MTSS", "МТС"], ["RTKM", "Ростелеком"], ["IRAO", "Интер РАО"], ["HYDR", "РусГидро"]]],
+  ["🏗 Недвижимость", [["SMLT", "Самолёт"], ["PIKK", "ПИК"]]],
+  ["✈️ Транспорт и удобрения", [["AFLT", "Аэрофлот"], ["FLOT", "Совкомфлот"], ["PHOR", "ФосАгро"]]],
+  ["📦 Биржевые фонды", [["LQDT", "ВИМ — Ликвидность (денежный рынок)"], ["TMOS", "Индекс МосБиржи (Т-Капитал)"], ["SBMX", "Индекс МосБиржи (СберАМ)"]]],
+];
+
+export function catalogText(): string {
+  const body = CATALOG.map(([h, items]) => h + "\n" + items.map(([t, n]) => `• ${n} — /price_${t}`).join("\n")).join("\n\n");
+  return "📚 Каталог популярных бумаг\nНажмите на команду, чтобы увидеть цену.\n\n" + body +
+    "\n\nНужной бумаги нет? Найдите по названию: /find сбер\n(так же ищутся облигации и фонды)\nЭто список для знакомства, а не рекомендация.";
+}
+
+const GROUP_LABEL: Record<string, string> = { stock_shares: "акция", stock_dr: "расписка", stock_etf: "фонд", stock_ppif: "фонд", stock_bonds: "облигация" };
+
+export function findLines(rows: Record<string, unknown>[]): string[] {
+  const seen = new Set<string>(), out: string[] = [];
+  for (const r of rows) {
+    const id = String(r.secid ?? ""), g = String(r.group ?? "");
+    if (!id || seen.has(id) || r.is_traded !== 1 || !GROUP_LABEL[g]) continue;
+    seen.add(id);
+    const priced = g !== "stock_bonds" && /^[A-Za-z0-9]{1,12}$/.test(id);
+    out.push(`• ${r.shortname ?? r.name} (${GROUP_LABEL[g]}) — ${priced ? "/price_" + id : id}`);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+async function findText(q: string): Promise<string> {
+  const j = await iss(`securities.json?q=${encodeURIComponent(q)}&limit=20&iss.meta=off&iss.only=securities&securities.columns=secid,shortname,name,group,is_traded`);
+  const lines = findLines(rowsOf(j.securities));
+  if (!lines.length) return `По запросу «${q}» ничего не нашёл среди торгуемых бумаг. Попробуйте другое слово или тикер: /find газ`;
+  return `🔎 Найдено по запросу «${q}»:\n` + lines.join("\n") + "\n\nНажмите на /price_… — покажу цену.";
+}
+
+// ---- статистика (только числа, без текстов сообщений) ----
+async function sbRpc(fn: string, args: unknown): Promise<unknown> {
+  if (!SB_URL || !SB_KEY) return null;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST", headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify(args), signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) { console.error("rpc", fn, r.status); return null; }
+    return await r.json().catch(() => null);
+  } catch (e) { console.error("rpc", fn, String(e).slice(0, 80)); return null; }
+}
+
+async function sbGet(path: string): Promise<unknown> {
+  if (!SB_URL || !SB_KEY) return null;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}` }, signal: AbortSignal.timeout(4000) });
+    return r.ok ? await r.json().catch(() => null) : null;
+  } catch (_) { return null; }
+}
+
+const KNOWN = new Set(["start", "game", "help", "price", "index", "usd", "catalog", "find", "stats", "id"]);
+export function cmdKey(text: string): string {
+  const c = parseCommand(text);
+  if (!c) return "other";
+  const k = c.cmd.startsWith("price_") ? "price" : c.cmd;
+  return KNOWN.has(k) ? k : "other";
+}
+
+async function touch(chat: number, text: string, lang: unknown): Promise<void> {
+  await sbRpc("bot_touch", { p_chat: chat, p_cmd: cmdKey(text), p_lang: typeof lang === "string" ? lang.slice(0, 8) : null });
+}
+
+async function statsText(): Promise<string> {
+  const s = await sbRpc("bot_stats", {});
+  const r = (Array.isArray(s) ? s[0] : s) as Record<string, unknown> | null;
+  if (!r || typeof r !== "object") return "Статистика пока недоступна: выполните supabase_patch11.sql в SQL Editor и проверьте, что функция работает в том же проекте.";
+  const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const ev = await sbGet(`bot_events?select=cmd,n&day=gte.${since}`);
+  const by: Record<string, number> = {};
+  if (Array.isArray(ev)) for (const e of ev) by[String(e.cmd)] = (by[String(e.cmd)] ?? 0) + Number(e.n || 0);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `/${k} ${v}`).join(" · ");
+  return `📊 Статистика бота\nВсего пользователей: ${r.total}\nСегодня: ${r.today}\nЗа 7 дней: ${r.d7}\nЗа 30 дней: ${r.d30}\nНовых за 7 дней: ${r.new7}\nСообщений всего: ${r.msgs_total}` + (top ? `\n\nКоманды за 7 дней: ${top}` : "") + "\n\nСчитаются только личные чаты; тексты сообщений бот не сохраняет.";
+}
+
 
 // клиент с сертификатом Минцифры: iss.moex.com подписан их центром сертификации
 let caClient: unknown = null;
@@ -180,9 +280,13 @@ async function iss(path: string): Promise<Record<string, Cols>> {
 }
 
 async function priceText(t: string): Promise<string> {
-  const j = await iss(`engines/stock/markets/shares/boards/TQBR/securities/${t}.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,LOTSIZE&marketdata.columns=SECID,LAST,LASTTOPREVPRICE,VALTODAY`);
-  const s = rowsOf(j.securities)[0], m = rowsOf(j.marketdata)[0];
-  if (!s) return `Не нашёл бумагу «${t}» на основной площадке Мосбиржи. Пример: /price SBER`;
+  let s: Record<string, unknown> | undefined, m: Record<string, unknown> | undefined;
+  for (const b of ["TQBR", "TQTF"]) {   // сначала акции, затем биржевые фонды
+    const j = await iss(`engines/stock/markets/shares/boards/${b}/securities/${t}.json?iss.meta=off&iss.only=securities,marketdata&securities.columns=SECID,SHORTNAME,LOTSIZE&marketdata.columns=SECID,LAST,LASTTOPREVPRICE,VALTODAY`);
+    s = rowsOf(j.securities)[0]; m = rowsOf(j.marketdata)[0];
+    if (s) break;
+  }
+  if (!s) return `Не нашёл бумагу «${t}» на основной площадке Мосбиржи. Пример: /price SBER. Не помните тикер? /find название или /catalog`;
   const last = num(m?.LAST), ch = num(m?.LASTTOPREVPRICE), v = num(m?.VALTODAY);
   if (last === null) return `${s.SHORTNAME} (${t}): сейчас нет сделок (биржа закрыта или торги не начались).`;
   return `📈 ${s.SHORTNAME} (${t})\nЦена: ${fmt(last, last < 10 ? 4 : 2)} ₽ ${arrow(ch)}\nЛот: ${s.LOTSIZE} шт.${v ? `\nОборот за день: ${fmt(v / 1e6, 0)} млн ₽` : ""}\n\nДанные Мосбиржи, возможна задержка. Не инвестиционная рекомендация.`;
@@ -204,9 +308,9 @@ async function usdText(): Promise<string> {
   return `💵 USD/RUB (Мосбиржа, TOM)\n${fmt(v)} ₽ ${arrow(num(m?.LASTCHANGEPRC))}`;
 }
 
-const HELP = "Я бот учебного симулятора инвестиций FinLis 🦊\n\n/game — открыть игру\n/price SBER — цена акции на Мосбирже\n/index — индекс Мосбиржи\n/usd — курс доллара\n\nЭто учебный проект. Не инвестиционная рекомендация.";
+const HELP = "Я бот учебного симулятора инвестиций FinLis 🦊\n\n/game — открыть игру\n/price SBER — цена акции или фонда на Мосбирже\n/catalog — каталог популярных бумаг с тикерами\n/find сбер — поиск бумаги по названию или тикеру\n/index — индекс Мосбиржи\n/usd — курс доллара\n\nЭто учебный проект. Не инвестиционная рекомендация.";
 
-export async function answer(text: string): Promise<{ text: string; play?: boolean }> {
+export async function answer(text: string, ctx: { fromId?: number; chatId?: number } = {}): Promise<{ text: string; play?: boolean }> {
   const c = parseCommand(text);
   if (!c) return { text: "Напишите /help, чтобы увидеть команды.", play: false };
   try {
@@ -216,11 +320,25 @@ export async function answer(text: string): Promise<{ text: string; play?: boole
       case "help": return { text: HELP };
       case "price": {
         const t = cleanTicker(c.arg);
-        return { text: t ? await priceText(t) : "Укажите тикер: /price SBER" };
+        return { text: t ? await priceText(t) : "Укажите тикер: /price SBER. Не помните — /find название или /catalog" };
       }
+      case "catalog": return { text: catalogText() };
+      case "find": {
+        const q = cleanQuery(c.arg);
+        return { text: q ? await findText(q) : "Напишите, что искать, например: /find сбер или /find газ. Весь список популярных бумаг: /catalog" };
+      }
+      case "id": return { text: ctx.fromId ? `Ваш Telegram-ID: ${ctx.fromId}` : "ID не определён." };
+      case "stats":
+        if (ctx.fromId && ADMINS.includes(String(ctx.fromId))) return { text: await statsText() };
+        return { text: "Не знаю такую команду. /help" };
       case "index": return { text: await indexText() };
       case "usd": return { text: await usdText() };
-      default: return { text: "Не знаю такую команду. /help" };
+      default: {
+        // /price_SBER: нажимаемая форма команды
+        const mm = /^price_([a-z0-9]{1,12})$/.exec(c.cmd);
+        if (mm) return { text: await priceText(mm[1].toUpperCase()) };
+        return { text: "Не знаю такую команду. /help" };
+      }
     }
   } catch (_) {
     return { text: "Биржа сейчас не отвечает, попробуйте через минуту." };
@@ -262,12 +380,14 @@ async function setup(reqUrl: string): Promise<Record<string, unknown>> {
   await call("setWebhook", { url: base + "/functions/v1/tgbot", secret_token: SECRET, allowed_updates: ["message"], drop_pending_updates: true });
   const cmdsRu = [
     { command: "start", description: "Начать и открыть игру" }, { command: "game", description: "Открыть игру" },
-    { command: "price", description: "Цена акции, например /price SBER" }, { command: "index", description: "Индекс Мосбиржи" },
+    { command: "price", description: "Цена акции, например /price SBER" }, { command: "catalog", description: "Каталог популярных бумаг" },
+    { command: "find", description: "Найти бумагу по названию" }, { command: "index", description: "Индекс Мосбиржи" },
     { command: "usd", description: "Курс доллара" }, { command: "help", description: "Справка" },
   ];
   const cmdsEn = [
     { command: "start", description: "Start and open the game" }, { command: "game", description: "Open the game" },
-    { command: "price", description: "Share price, e.g. /price SBER" }, { command: "index", description: "MOEX index" },
+    { command: "price", description: "Share price, e.g. /price SBER" }, { command: "catalog", description: "Catalog of popular securities" },
+    { command: "find", description: "Find a security by name" }, { command: "index", description: "MOEX index" },
     { command: "usd", description: "USD rate" }, { command: "help", description: "Help" },
   ];
   await call("setMyCommands", { commands: cmdsRu });
@@ -306,7 +426,7 @@ if (import.meta.main || Deno.env.get("SUPABASE_URL")) {
     try { u = await req.json(); } catch { return new Response("bad", { status: 400 }); }
     const msg = u?.message;
     if (msg && typeof msg.text === "string" && msg.chat?.id) {
-      const a = await answer(msg.text);
+      const a = await answer(msg.text, { fromId: typeof msg.from?.id === "number" ? msg.from.id : undefined, chatId: msg.chat.id });
       const body: Record<string, unknown> = { chat_id: msg.chat.id, text: a.text, disable_web_page_preview: true };
       // Mini App открывается только в личном чате; в группах даём обычную ссылку
       if (a.play) {
@@ -322,6 +442,7 @@ if (import.meta.main || Deno.env.get("SUPABASE_URL")) {
           await tg("sendMessage", body);
         }
       } catch (e) { console.error("sendMessage", String(e)); }
+      if (msg.chat.type === "private") await touch(msg.chat.id, msg.text, msg.from?.language_code);
     }
     return new Response("ok");
   });
