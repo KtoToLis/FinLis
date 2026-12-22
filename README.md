@@ -1,10 +1,10 @@
 # FinLis — an educational investing simulator
 
-[Русская версия](README.ru.md) · **Version 0.7.0 (beta)** · Licence: [Apache-2.0](LICENSE)
+[Русская версия](README.ru.md) · **Version 0.7.0 (beta)** · Licence: all rights reserved ([LICENSE](LICENSE))
 
-**FinLis** (a.k.a. *Oversize*) is a free, open-source game that teaches the basics of investing with **virtual money only**.
+**FinLis** (a.k.a. *Oversize*) is a free game that teaches the basics of investing with **virtual money only**.
 You build portfolios from Russian stocks, bonds and funds, watch real delayed Moscow Exchange (MOEX) quotes, read
-company reports, learn from 46 short lessons, earn achievements and compete with friends and clubs.
+company reports, learn from 48 short lessons, earn achievements and compete with friends and clubs.
 Nothing in FinLis is investment advice, and no real money is ever involved.
 
 - Web: <https://ktotolis.github.io/FinLis/>
@@ -42,12 +42,19 @@ The game is static: open `oversize.html` in a browser, or serve the folder with 
 Without a backend, accounts are local to the device and the cloud features are simply hidden.
 
 **Cloud features (optional).** Create a Supabase project, run `supabase_setup.sql` and then every `supabase_patch*.sql`
-in numeric order, deploy the three Edge Functions (`moex`, `register`, `tgbot` — the last two with `--no-verify-jwt`),
+in numeric order, deploy the four Edge Functions (`moex`, `register`, `recover`, `tgbot` — all but `moex` with `--no-verify-jwt`),
 and put your project URL and *publishable* (anon) key into the cloud configuration at the top of the game's cloud script.
 **Never put a `service_role` key or a Telegram bot token in the repository** — Edge Functions read them from
 Supabase secrets (`TG_BOT_TOKEN`, `TG_WEBHOOK_SECRET`, `CAPTCHA_SECRET`).
 After the secrets are set (or changed), open `https://<project>.supabase.co/functions/v1/tgbot?setup=<TG_WEBHOOK_SECRET>` once:
 the function sets the webhook, commands, the “Play” menu button and the bot description.
+
+**Password recovery.** Players create 8 one-time backup codes in the game settings; the `recover` function checks them on the “Forgot password?” screen
+(plus the authenticator code when server-side 2FA is on). It needs no extra secrets (Supabase injects `SUPABASE_SERVICE_ROLE_KEY` into the function itself).
+
+**Bot commands.** `/price`, `/catalog` (popular tickers), `/find <name>` (search MOEX by name or ticker), `/index`, `/usd`, `/game`.
+Statistics: the bot stores only chat ids and command counters (never message texts). Add your Telegram ID (the `/id` command shows it) to the optional secret `TG_ADMIN_IDS`, and `/stats` will show users today / 7 / 30 days;
+the same numbers are available in the SQL Editor: `select * from public.bot_stats();`.
 
 > ⚠️ **Beta.** The servers may be moved to Russia, and it is not yet certain that all player progress will be kept.
 > If MOEX shows OFFLINE, a VPN may be the cause: turn it off and reload.
@@ -81,18 +88,18 @@ Please report vulnerabilities privately (GitHub → *Security* → *Report a vul
 
 ## Code signing policy
 
-Free code signing for Windows builds is planned through [SignPath.io](https://signpath.io), with a certificate from the
-[SignPath Foundation](https://signpath.org). Signed releases will be built only from this repository by the public GitHub Actions
-workflow, and only commits to `main` approved by the maintainer will be signed. *(This section applies once the application is approved; until then Windows builds are unsigned.)*
+Windows builds are currently **not code-signed**, so Windows SmartScreen may show a warning on first launch ("More info" → "Run anyway"). A paid signing certificate may be added later; until then verify downloads against the Releases page of this repository only.
 
-## Contributing
+## Feedback
 
-Issues and pull requests are welcome. Keep changes small, test in a browser (desktop and a 360 px wide phone viewport) and
-do not add tracking or real-money features.
+Bug reports and ideas are welcome in Issues. The code is not open for reuse (see below), so pull requests are accepted only
+after agreement with the author; by sending one you allow the author to use it in the project.
 
 ## Licence
 
-The code is licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Original artwork (fox mascot, icons) is not covered by the licence unless stated otherwise; third-party components keep their own licences (listed in `NOTICE`).
+Copyright © 2026 Timofey Varapaykin. **All rights reserved.** The source code, texts and original artwork (fox mascot "Finis",
+icons, banners) are published for viewing. Copying, modifying, redistributing or using them in another product or service
+requires the author's written permission, except what the GitHub Terms of Service allow (viewing and forking inside GitHub).
+Third-party components and 3D models keep their own licences and are listed with their authors in [NOTICE](NOTICE).
 
 *Disclaimer: FinLis is an educational game. Prices are delayed public data. Past results of the simulation do not predict real markets. FinLis is not affiliated with the Moscow Exchange or with any company shown in the game.*

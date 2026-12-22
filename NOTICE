@@ -1,7 +1,8 @@
 FinLis — educational investing simulator
-Copyright 2026 ktotolis and FinLis contributors
+Copyright 2026 Timofey Varapaykin. All rights reserved (see LICENSE).
 
 Third-party software included in or used by this project
+(each component keeps its own licence; this file does not change those licences)
 ---------------------------------------------------------
 - Three.js (https://threejs.org) — MIT License. Loaded at run time for the 3D city view.
 - jsQR (https://github.com/cozmo/jsQR) — Apache License 2.0. Embedded; used to reject QR codes in chat images.
@@ -27,10 +28,10 @@ The following 3D models come from Sketchfab and are licensed under Creative Comm
 - "woodland-mansion" by madexc — https://skfb.ly/oHOtH — CC BY 4.0. Changes: an extra glass cube at the edge of the model was removed.
 - "ship" by elbenZ — https://skfb.ly/6nSEJ — CC BY 4.0. Changes: the stand was removed and the flag was recoloured white.
 - "Rolex Datejust" by Yevhen Artamonov — https://skfb.ly/pDJJv — CC BY 4.0. Changes: the dial colour was changed from green to red.
-These models are NOT covered by the Apache-2.0 licence of the source code. Their authors are not affiliated with
-FinLis and do not endorse it. "Rolex" is a trademark of its owner; FinLis is not affiliated with it.
+These models stay under CC BY 4.0 and are NOT covered by the project's "all rights reserved" notice. Their authors are not
+affiliated with FinLis and do not endorse it. "Rolex" is a trademark of its owner; FinLis is not affiliated with it.
 
-Artwork
--------
-The source code is licensed under Apache-2.0. Original artwork of the project (the fox mascot "Finis", icons, banners)
-is © the project author(s) and is NOT covered by the Apache-2.0 licence unless a file says otherwise.
+Project materials
+-----------------
+The source code, texts and original artwork of the project (the fox mascot "Finis", icons, banners) are
+(c) 2026 Timofey Varapaykin, all rights reserved. See LICENSE.
