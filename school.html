@@ -3303,6 +3303,23 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   init();
 })();
 
+// «Задать вопрос»: форма на языке игры (RU / EN / ZH). Ссылка подменяется в момент нажатия.
+(function () {
+  var F = { ru: "https://forms.yandex.ru/u/6b298af46f1ca4d0aa277c2a", en: "https://forms.yandex.ru/u/6b2b1bd41f1eb5f2fd278878", zh: "https://forms.yandex.ru/u/6b2b1c9d6f1ca406b5277a22" };
+  function cur() {
+    try {
+      var l = localStorage.getItem('game_language') || localStorage.getItem('sim-lang') || 'ru';
+      if (l === 'en') return localStorage.getItem('sim-zh') === '1' ? 'zh' : 'en';
+    } catch (e) {}
+    return 'ru';
+  }
+  function fix(e) {
+    var t = e.target, a = t && t.closest ? t.closest('a[href*="forms.yandex.ru/u/"]') : null;
+    if (a) a.href = F[cur()];
+  }
+  ['pointerdown', 'mousedown', 'click', 'auxclick', 'focusin', 'touchstart'].forEach(function (n) { document.addEventListener(n, fix, true); });
+})();
+
 </script>
 <div id="TK" aria-label="Котировки"></div>
 <div class="app"><aside id="L"></aside><aside id="M"></aside><main id="X"></main></div>

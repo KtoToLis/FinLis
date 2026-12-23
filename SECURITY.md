@@ -13,7 +13,7 @@ Only the latest release (v0.7.x) receives fixes.
 Please do not open a public issue.
 
 1. Use GitHub's private reporting: **Security → Report a vulnerability**. Include what you found, how to reproduce it and the possible impact.
-2. If you cannot use GitHub reporting, send a message through the [feedback form](https://forms.yandex.ru/u/6b298af46f1ca4d0aa277c2a). Write only that you have a security issue and how to contact you, **without technical details**. We will arrange a private channel.
+2. If you cannot use GitHub reporting, send a message through the [feedback form](https://forms.yandex.ru/u/6b2b1bd41f1eb5f2fd278878). Write only that you have a security issue and how to contact you, **without technical details**. We will arrange a private channel.
 
 We aim to reply within 14 days.
 

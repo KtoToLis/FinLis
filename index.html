@@ -203,6 +203,7 @@ function apply(l){
  at.forEach(function(r){r.e.setAttribute(r.a,l==='ru'?r.o:T[r.k][l==='en'?0:1])});
  if(T[ttlk])document.title=l==='ru'?ttl:T[ttlk][l==='en'?0:1];
  document.documentElement.lang=l==='zh'?'zh-CN':l;
+ var FM={ru:'https://forms.yandex.ru/u/6b298af46f1ca4d0aa277c2a',en:'https://forms.yandex.ru/u/6b2b1bd41f1eb5f2fd278878',zh:'https://forms.yandex.ru/u/6b2b1c9d6f1ca406b5277a22'};document.querySelectorAll('a[href*="forms.yandex.ru/u/"]').forEach(function(a){a.href=FM[l]});
  var ol=document.querySelector('meta[property="og:locale"]'); if(ol)ol.setAttribute('content',LOC[l]);
  window.__soon=SOON[l];
  var bs=document.querySelectorAll('.lng button');
