@@ -12016,5 +12016,10 @@ html.mob #tt{left:12px;right:12px;justify-items:center}
 html.mob #tt div{text-align:center}
 html.mob .fvl{display:table;margin:8px 0}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script>
+if (location.search.includes('vk_app_id'))
+  vkBridge.send('VKWebAppInit');
+</script>
 </body>
 </html>
