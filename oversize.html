@@ -3233,6 +3233,34 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       } catch (e) { mb.textContent = errText(e) }
     };
     paint2();
+    /* устройства, где открыт аккаунт */
+    var L2 = function (ru, en) { return enL() ? en : ru };
+    card.appendChild(el('hr', { style: 'width:100%;opacity:.3' })); card.appendChild(el('b', { text: '📱 ' + L2('Устройства', 'Devices') }));
+    var db = el('div', { style: 'display:flex;flex-direction:column;gap:8px' }); card.appendChild(db);
+    var devName = function (ua) {
+      ua = ua || '';
+      var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+      var app = /VKAndroidApp|vkClient|VKiOSApp/i.test(ua) ? 'VK' : /Electron|; wv\)/i.test(ua) ? 'FinLis' : /YaBrowser/i.test(ua) ? 'Yandex' : /Edg/i.test(ua) ? 'Edge' : /Firefox/i.test(ua) ? 'Firefox' : /Chrome/i.test(ua) ? 'Chrome' : /Safari/i.test(ua) ? 'Safari' : '';
+      return [os, app].filter(Boolean).join(' · ') || L2('Неизвестное устройство', 'Unknown device');
+    };
+    var paintDev = async function () {
+      db.textContent = '…'; if (!live()) { db.textContent = ''; db.appendChild(el('small', { text: L2('Войдите в облачный аккаунт', 'Sign in to your cloud account'), style: 'opacity:.7' })); return }
+      try {
+        var list = await capi('/rest/v1/rpc/my_sessions', { method: 'POST', body: {} }) || []; db.textContent = '';
+        list.forEach(function (d) {
+          var row = el('div', { class: 'ic-row', style: 'justify-content:space-between;align-items:center;gap:8px' });
+          row.appendChild(el('span', { 'data-nt': '', text: devName(d.user_agent) + ' · ' + new Date(d.last_seen).toLocaleDateString() }));
+          if (d.is_current) row.appendChild(el('small', { text: L2('Это устройство', 'This device'), style: 'opacity:.7' }));
+          else row.appendChild(btn(L2('Выйти', 'Sign out'), 's', async function () {
+            if (!confirm(L2('Выйти из аккаунта на этом устройстве?', 'Sign this device out?'))) return;
+            try { await capi('/rest/v1/rpc/end_session', { method: 'POST', body: { p_id: d.id } }); paintDev() }
+            catch (e) { toast(/mfa_required/.test(e.message || '') ? L2('Сначала войдите с кодом 2FA', 'Sign in with your 2FA code first') : errText(e)) }
+          }));
+          db.appendChild(row);
+        });
+      } catch (e) { db.textContent = e.status === 404 ? L2('Раздел пока не настроен на сервере', 'Not set up on the server yet') : errText(e) }
+    };
+    paintDev();
     /* резервные коды для сброса пароля */
     card.appendChild(el('hr', { style: 'width:100%;opacity:.3' })); card.appendChild(el('b', { text: '🔑 ' + t('rct') })); card.appendChild(el('small', { text: t('rcd'), style: 'opacity:.75' }));
     var rb = el('div', { class: 'ic-row' }); card.appendChild(rb);
@@ -11252,6 +11280,7 @@ evView=function(){_ev.apply(this,arguments);safe(()=>{if(!isMember())return;cons
     return null;
   }
   const FLX = [
+    [/^(?:📱 )?Devices$/, () => '📱 设备'], [/^This device$/, () => '本设备'], [/^Sign out$/, () => '退出'], [/^Unknown device$/, () => '未知设备'], [/^Sign in to your cloud account$/, () => '请登录云账户'], [/^Not set up on the server yet$/, () => '服务器尚未配置'],
     [/^(?:Do not mix them up\. )?Bank deposits are insured by the state \(up to (.+) per bank\), but insurance does not cover rises and falls in share prices\.$/, m => '银行存款由国家保险（每家银行最高 ' + m[1] + '），但保险不覆盖股价的涨跌。'],
     [/^up to (.+)$/, m => '最多 ' + m[1]], [/^over (.+)$/, m => '超过 ' + m[1]],
     [/^Portfolio value: (.+)$/, m => '投资组合价值：' + m[1]], [/^Portfolio «(.*)»$/, m => '投资组合 «' + m[1] + '»'],
@@ -12016,10 +12045,26 @@ html.mob #tt{left:12px;right:12px;justify-items:center}
 html.mob #tt div{text-align:center}
 html.mob .fvl{display:table;margin:8px 0}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js"></script>
-<script>
-if (location.search.includes('vk_app_id'))
-  vkBridge.send('VKWebAppInit');
+<script id="fl-vk">
+/* запуск внутри ВКонтакте */
+(function () {
+  var q = new URLSearchParams(location.search); if (!q.get('vk_app_id')) return;
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge@2/dist/browser.min.js';
+  s.onload = function () { vkBridge.send('VKWebAppInit') };
+  document.head.appendChild(s);
+  if (q.get('vk_platform') !== 'desktop_web') return;
+  /* ссылка на версию для браузера. Перед подачей в каталог ВК удалите этот блок (правило 4.1.8) */
+  function add() {
+    var c = document.querySelector('#igauth .c'); if (!c || c.querySelector('.fl-vkweb')) return;
+    var a = document.createElement('a'); a.className = 'fl-vkweb'; a.target = '_blank'; a.rel = 'noopener';
+    a.href = 'https://ktotolis.github.io/FinLis/oversize.html';
+    a.textContent = '💻 Не получается войти? Откройте в браузере';
+    a.style.cssText = 'display:block;text-align:center;margin-top:8px;color:#8fb4ff';
+    c.appendChild(a);
+  }
+  new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); add();
+})();
 </script>
 </body>
 </html>
