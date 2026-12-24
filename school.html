@@ -3598,7 +3598,7 @@ const acts={
   S.al.push({t:a.t,px:Math.round(px*1e4)/1e4,d});save();close();render();note(L2('🔔 Оповещение: '+a.n+' '+(d==='u'?'выше ':'ниже ')+P(px),'🔔 Alert set: '+a.n+' '+(d==='u'?'above ':'below ')+P(px)))},
  aldel:v=>{if(S.al)S.al.splice(+v,1);save();acts.alm();render()},
  fav:v=>{const f=S.fav=S.fav||[],i=f.indexOf(v);i<0?(f.push(v),flg('fav'),note('★ Добавлено в избранное','fav')):(f.splice(i,1),note('Убрано из избранного','fav'));save();render()},ff:v=>{if(v&&!S.ff)S.ff=true;else{S.ff=false;S.ft=''}save();render()},ft:v=>{if(S.ft===v){S.ft='';S.ff=false}else S.ft=v;save();render()},cur:()=>setCur(S.cur==='usd'?'eur':S.cur==='eur'?'rub':'usd'),setcur:v=>setCur(v),
- course:()=>{S.view='course';S.cl=S.cl||'inf';(S.cd=S.cd||{})[S.cl]=1;save();render()},lsn:v=>{S.cl=v;(S.cd=S.cd||{})[v]=1;save();render();const x=$('#X');x.scrollTop=0;if(innerWidth<=900)x.scrollIntoView()},qa:v=>{const q=v.split('|');(S.qa=S.qa||{})[q[0]]=+q[1];save();render()},tp:v=>{T.tp=+v;T.px=0;T.m==='s'?sellM():buyM()},
+ course:()=>{S.view='course';S.cl=S.cl||'inf';S.cd=S.cd||{};if(!document.documentElement.classList.contains('mob'))S.cd[S.cl]=1;save();render()},lsn:v=>{S.cl=v;(S.cd=S.cd||{})[v]=1;save();render();const x=$('#X');x.scrollTop=0;if(innerWidth<=900)x.scrollIntoView()},qa:v=>{const q=v.split('|');(S.qa=S.qa||{})[q[0]]=+q[1];save();render()},tp:v=>{T.tp=+v;T.px=0;T.m==='s'?sellM():buyM()},
  co:v=>{const[t,x]=v.split('|'),p=S.ports.find(q=>q.id===S.sel);p.or=(p.or||[]).filter(o=>!(o.t===t&&String(o.px)===x));save();render()},
  nf:()=>{const l=S.nf||[];open('<button class="xcl" data-a="cls" aria-label="'+L2('Закрыть','Close')+'">✕</button><h3>Уведомления</h3><div class="rl" style="max-height:320px">'+(l.length?l.map(n=>`<div class="ni">${E(n.m)}<small>${new Date(n.t).toLocaleString('ru-RU')}</small></div>`).join(''):'<p>Пока нет уведомлений</p>')+'</div>',1);l.forEach(n=>n.r=1);save();render()},
  rs:()=>open('<h3>Начать заново?</h3><p>Будут удалены портфели, достижения, F-токены, карта банка, Лента и прогресс курса. Профиль (ник, аватарка, ссылки) сохранится.</p><button class="btn" data-a="rs2">Удалить всё</button>',1),
@@ -4765,7 +4765,7 @@ function riskTest(){
  return h+`<h3 class="s">Ваш профиль: ${TQ(P.n)}</h3><p><span class="rs">${r.s}</span> <span class="nt">из ${r.max} баллов</span></p><p>${TQ(P.d)}</p>${tb(['Часть капитала','Счёт и вклад','Облигации и фонды','Акции'],[['Пример распределения',...P.al]])}<p class="nt">Распределение иллюстративное, это не рекомендация. Баллы: 0–6 консервативный, 7–13 умеренный, 14–20 агрессивный.</p>${a[6]===0?warn('<b>У вас нет подушки безопасности.</b> Сначала создайте запас на несколько месяцев расходов, и только потом вкладывайте в рискованные активы.'):''}${r.p>0&&a[0]===0?tip('Вы собираетесь вкладывать меньше чем на год. Для акций это мало: за год их цена может сильно просесть.'):''}${r.p===2?warn('Агрессивный профиль не значит «брать плечо» или торговать бинарными опционами. Это ловушки для любого типа инвестора (глава 6).'):''}${tip('Соберите в симуляторе портфель под свой профиль и посмотрите на диаграмму по секторам.')}<p class="nt">Тест учебный и не заменяет анкету брокера.</p><p><button class="del" data-a="rqr">Пройти заново</button></p>`}
 
 function crs(){
- const cur=CRS.find(l=>l.id===S.cl)||CRS[0],i=CRS.indexOf(cur);if(!cur.rk&&!(S.cd||{})[cur.id]){(S.cd=S.cd||{})[cur.id]=1;try{save()}catch(e){}}let ch='',m='<button class="bx" data-a="exch">На биржу</button><button class="bx" data-a="ach">🏆 Достижения</button><div class="mh" style="margin:6px 0 4px">Курс: методы увеличения прибыли</div><div class="nt" style="color:#000;margin-bottom:8px">Пройдено: '+CRS.filter(isDone).length+' из '+CRS.length+'</div>';
+ const cur=CRS.find(l=>l.id===S.cl)||CRS[0],i=CRS.indexOf(cur);if(!cur.rk&&!document.documentElement.classList.contains('mob')&&!(S.cd||{})[cur.id]){(S.cd=S.cd||{})[cur.id]=1;try{save()}catch(e){}}let ch='',m='<button class="bx" data-a="exch">На биржу</button><button class="bx" data-a="ach">🏆 Достижения</button><div class="mh" style="margin:6px 0 4px">Курс: методы увеличения прибыли</div><div class="nt" style="color:#000;margin-bottom:8px">Пройдено: '+CRS.filter(isDone).length+' из '+CRS.length+'</div>';
  CRS.forEach(l=>{if(l.c!==ch){ch=l.c;m+='<div class="chh">'+ch+'</div>'}m+=`<button class="as sm ${l.id===cur.id?'on':''}" data-a="lsn" data-v="${l.id}">${isDone(l)?'✓ ':l.q&&!/✍/.test(l.ic||'')&&(S.cd||{})[l.id]?'◐ ':''}${l.ic||''}${l.t}</button>`});
  m+='<button class="as sm" data-a="crsr" style="margin-top:12px;text-align:center">↻ Пройти курс заново</button>';
  $('#M').innerHTML=m;
@@ -4893,7 +4893,7 @@ function profView(){
  const pk=(v,inner,lab,on)=>`<button class="pk ${on?'on':''}" data-a="pav" data-v="${v}" aria-label="${lab}" aria-pressed="${on?'true':'false'}">${inner}</button>`;
  $('#M').innerHTML=`<button class="bx" data-a="exch">На биржу</button><button class="bx" data-a="ach">🏆 Достижения</button><button class="bx" data-a="lvl">⭐ Уровни · 🪙 ${S.ftok||0}</button><button class="bx" data-a="evs">🎲 Ивенты</button>`;
  $('#X').innerHTML=`<div class="hd"><div><h2>Профиль</h2><small>Данные хранятся только в этом браузере</small></div></div>
-<div class="cd pfc" style="margin-top:16px;min-height:0;overflow:hidden">${bnHTML(p)}<div class="pfh"><div class="pfav">${avHTML(96)}<button class="pfed" data-a="pavm" aria-label="${L2('Сменить аватар','Change avatar')}" title="${L2('Сменить аватар','Change avatar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div><div class="pfn"><label for="pn">Ник</label><input id="pn" type="text" maxlength="20" placeholder="Инвестор" value="${E(nick())}" readonly title="Ник совпадает с логином" autocomplete="off"></div><div class="pfi"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 140px;min-width:0"><label for="pbd">${L2('Дата рождения','Date of birth')}</label><input id="pbd" type="date" min="1900-01-01" max="${todayIso()}" value="${E(p.bd||'')}"></div><div style="width:84px"><label for="pt">Тег клуба</label><input id="pt" type="text" maxlength="6" placeholder="TAG" value="${E(p.tag||'')}" autocomplete="off" style="text-transform:uppercase"></div></div><div class="nt" id="pbdn">${bdTxt(p.bd)}</div><div style="margin-top:10px"><label for="pnm">${L2('Имя','Name')}</label><input id="pnm" type="text" maxlength="40" placeholder="${L2('Как вас зовут','Your name')}" value="${E(p.name||'')}" autocomplete="name"></div><div class="chip" style="display:inline-block;margin:10px 0 0;padding:6px 14px;font-size:16px">${L.n}</div> <span class="nt">${pts} очк. · достижений ${un} из ${ACH.length} · 🪙 ${S.ftok||0} F</span>${bgdH(1)?'<div style="margin-top:8px">'+L2('Бейдж','Badge')+': '+bgdH(1)+'</div>':''}${lksH()}</div></div>
+<div class="cd pfc" style="margin-top:16px;min-height:0;overflow:hidden">${typeof bnHTML==='function'?bnHTML(p):''}<div class="pfh"><div class="pfav">${avHTML(96)}<button class="pfed" data-a="pavm" aria-label="${L2('Сменить аватар','Change avatar')}" title="${L2('Сменить аватар','Change avatar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div><div class="pfn"><label for="pn">Ник</label><input id="pn" type="text" maxlength="20" placeholder="Инвестор" value="${E(nick())}" readonly title="Ник совпадает с логином" autocomplete="off"></div><div class="pfi"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 140px;min-width:0"><label for="pbd">${L2('Дата рождения','Date of birth')}</label><input id="pbd" type="date" min="1900-01-01" max="${todayIso()}" value="${E(p.bd||'')}"></div><div style="width:84px"><label for="pt">Тег клуба</label><input id="pt" type="text" maxlength="6" placeholder="TAG" value="${E(p.tag||'')}" autocomplete="off" style="text-transform:uppercase"></div></div><div class="nt" id="pbdn">${bdTxt(p.bd)}</div><div style="margin-top:10px"><label for="pnm">${L2('Имя','Name')}</label><input id="pnm" type="text" maxlength="40" placeholder="${L2('Как вас зовут','Your name')}" value="${E(p.name||'')}" autocomplete="name"></div><div class="chip" style="display:inline-block;margin:10px 0 0;padding:6px 14px;font-size:16px">${L.n}</div> <span class="nt">${pts} очк. · достижений ${un} из ${ACH.length} · 🪙 ${S.ftok||0} F</span>${bgdH(1)?'<div style="margin-top:8px">'+L2('Бейдж','Badge')+': '+bgdH(1)+'</div>':''}${lksH()}</div></div>
 </div>
 <input id="pf" type="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true"><div class="er" id="perr" style="margin:0" role="alert"></div>
 <h3 class="s">${L2('Личные ссылки','Personal links')}</h3>${((p.lk||[]).map((x,i)=>`<div class="fd" style="align-items:center"><span class="fdt"><b>${E(x.t||'')}</b> <a href="${E(x.u)}" target="_blank" rel="noopener noreferrer nofollow">${E(x.u)}</a></span><button class="del" data-a="lkd" data-v="${i}" aria-label="${L2('Удалить ссылку','Remove link')}">✕</button></div>`).join(''))}${(p.lk||[]).length<5?`<div class="fpost" style="margin-top:8px;flex-wrap:wrap"><input id="lkt" type="text" maxlength="30" placeholder="${L2('Название (Telegram, сайт…)','Title (Telegram, site…)')}" style="max-width:220px"><input id="lku" type="text" maxlength="200" inputmode="url" placeholder="https://"><button class="pr2" data-a="lka">${L2('Добавить','Add')}</button></div><div class="er" id="lke" role="alert" style="margin:6px 0 0"></div>`:`<p class="nt">${L2('Максимум 5 ссылок.','Up to 5 links.')}</p>`}
@@ -10734,6 +10734,7 @@ html.zh #L .tl .ib,html.zh #M>.bx{letter-spacing:0;word-break:keep-all;overflow-
     curV = v;
   }
   const PBTN = {
+    prof: () => '👤 ' + T('Профиль', 'Profile'),
     exch: () => T('На биржу', 'To the exchange'),
     ach: () => '🏆 ' + T('Достижения', 'Achievements'),
     lvl: () => '⭐ ' + T('Уровни', 'Levels') + ' · 🪙 ' + (S.ftok || 0),
@@ -10748,7 +10749,7 @@ html.zh #L .tl .ib,html.zh #M>.bx{letter-spacing:0;word-break:keep-all;overflow-
   function applyTrio() {
     if (!TRIO.includes(S.view) || !chain) return;
     const M = Q('#M'); if (!M) return;
-    const ids = profSet.filter(a => a !== S.view && PBTN[a]);
+    const ids = profSet.filter(a => a !== S.view && a !== 'prof' && PBTN[a]); ids.splice(ids[0] === 'exch' ? 1 : 0, 0, 'prof'); /* всегда есть путь назад в профиль */
     const html = ids.map(a => `<button class="bx" data-a="${a}"${a === 'hmtoggle' ? ` aria-pressed="${safe(() => HardMode.isOn(), false)}"` : ''}>${PBTN[a]()}</button>`).join('');
     QA('#M > .bx').forEach(b => b.remove());
     M.insertAdjacentHTML('afterbegin', html);
@@ -11733,7 +11734,7 @@ function thirdTab(){
   let ico=VIEWICO[v]||'',txt='';
   if(b){ico=ico||emo(b.textContent);txt=v==='prof'?'':clean(b.textContent)}
   if(v==='prof'){ico='👤'}
-  txt=({course:{ru:'Курс',en:'Course',zh:'课程'},mgmt:{ru:'Управление',en:'Management',zh:'管理'}}[v]||{})[lang()]||txt;
+  txt=({course:{ru:'Курс',en:'Course',zh:'课程'},mgmt:{ru:'Управление',en:'Management',zh:'管理'},evs:{ru:'Ивенты',en:'Events',zh:'活动'},lvl:{ru:'Уровни',en:'Levels',zh:'等级'}}[v]||{})[lang()]||txt;
   if(!txt||txt.length>14)txt=({prof:{ru:'Профиль',en:'Profile',zh:'资料'},lvl:{ru:'Уровни',en:'Levels',zh:'等级'},evs:{ru:'Ивенты',en:'Events',zh:'活动'}}[v]||{})[lang()]||txt||tr('screen');
   return[ico||'▣',txt];
 }
@@ -11771,20 +11772,24 @@ function setPane(p,push){
   if(!same&&push&&isMob()){try{history.pushState({mp:p},'')}catch(e){}}
   updNav();syncOb();
 }
-nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mp]');if(b)setPane(b.dataset.mp,true)});
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-mp]');if(!b)return;setPane(b.dataset.mp,true);if(b.dataset.mp==='X'&&typeof S!=='undefined'&&S.view==='course'){const id=S.cl||'inf';if(!(S.cd||{})[id])acts.lsn(id)}});
 addEventListener('popstate',e=>{if(drawerOpen){drClose();return}const p=e.state&&e.state.mp;if(p&&isMob())setPane(p,false)});
 
 /* ---------- куда переходить после нажатия ---------- */
 const L_STAY=new Set(['cur','nf','lang','theme','newp','rs','rs2','wn','wnclose']);
 const modalOpen=()=>{const o=D.getElementById('ov');return !!(o&&!o.hidden&&o.offsetParent!==null)||!!D.querySelector('.pm-ov,#govm,.bkhost')};
+/* кнопки панели «Разделы», после которых нужно показать сам экран */
+const M_GO=new Set(['ach','prof','lvl','evs','lsn','mgs','mgbank','mggov','npf','cflt','mgmt','city','feed','prop','bp','cal']);
 function route(a,from){
   if(!isMob())return;
   if(a==='asset'){setPane('X',true);return}
+  if(a==='course'){if(from==='L'&&isDr())drClose();setPane('M',true);const m=$('#M');if(m)m.scrollTop=0;return}
   if(from==='L'){
     if(isDr()&&!/^(cur|nf|lang|theme)$/.test(a))drClose();
     if(L_STAY.has(a)||modalOpen())return;
     setPane(a==='exch'?'M':'X',true);
   }
+  else if(from==='M'&&M_GO.has(a)&&!modalOpen()){setPane('X',true);const x=$('#X');if(x&&a!=='mgs')x.scrollTop=0}
 }
 D.addEventListener('click',e=>{
   if(!isMob())return;
@@ -11830,7 +11835,7 @@ D.addEventListener('focusout',()=>setTimeout(()=>{const a=D.activeElement;if(!a|
 /* ---------- включение / выключение режима ---------- */
 function startPane(){
   try{
-    if(isDr()){if(S.view==='ex'&&!S.asset)return'M';return'X'}
+    if(isDr()){if(S.view==='course'||(S.view==='ex'&&!S.asset))return'M';return'X'}
     if(!S.ports||!S.ports.length)return'L';
     if(S.view==='ex'&&!S.asset)return'M';
     return'X';
