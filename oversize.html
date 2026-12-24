@@ -2436,7 +2436,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   function makeChat(room) {
     var c = { room: room, msgs: [], lastId: 0, draft: '', focus: false, root: null, list: null, inp: null, sb: null, st: null, timer: null, n: 0, global: room === CFG.room };
     c.build = function () {
-      if (c.root) return c.root;
+      if (c.root) { c.inp.placeholder = t('ph'); c.inp.setAttribute('aria-label', t('ph')); c.sb.setAttribute('aria-label', t('send')); c.render(true); return c.root; }
       c.list = el('div', { class: 'ic-l', role: 'log', 'aria-live': 'polite' }); c.wp = c.global || room.indexOf('club:') === 0; if (c.wp) wpApply(c.list); c.st = el('div', { class: 'ic-st' });
       c.inp = el('input', { type: 'text', maxlength: '500', autocomplete: 'off', enterkeyhint: 'send', placeholder: t('ph'), 'aria-label': t('ph') });
       c.sb = el('button', { type: 'submit', class: 'ic-bt', text: '➤', 'aria-label': t('send') });
@@ -2597,7 +2597,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (!p.locked) { var sx = self && window.IGB && IGB.me() ? IGB.me().stats : p.stats; if (sx && sx.ports != null) box.appendChild(statsBox(sx)) }
       if (p.locked) box.appendChild(el('div', { class: 'ic-card', text: t('lock_' + p.locked), style: 'opacity:.8' }));
       else {
-        box.appendChild(el('div', { class: 'ic-card', text: clean(p.bio || '') || t('nobio'), style: p.bio ? '' : 'opacity:.6' }));
+        var bio = el('div', { class: 'ic-card', text: clean(p.bio || '') || t('nobio'), style: p.bio ? '' : 'opacity:.6' }); if (p.bio) bio.setAttribute('data-nt', ''); box.appendChild(bio);
         var cl = el('div', { class: 'ic-row' }); cl.appendChild(el('span', { text: t('clubL') + ': ' }));
         if (club) { var cb = el('button', { type: 'button', class: 'ic-nk', text: club.name }); cb.onclick = function () { openClub(club.id) }; cl.appendChild(cb) } else cl.appendChild(el('span', { text: t('noclub'), style: 'opacity:.6' }));
         box.appendChild(cl); if (p.created_at) box.appendChild(el('small', { text: t('since') + ' ' + dmy(p.created_at), style: 'opacity:.6' }));
@@ -2675,7 +2675,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   }
   function clubBanner(c, cnt) {
     var h = el('div', { class: 'ic-bn', style: 'background:' + bnCss(c.banner) }), em = el('span', { class: 'ic-ce', text: c.emoji, style: 'background:' + okColor(c.color) });
-    var tx = el('div', { class: 'ic-bt2' }, [el('div', null, [el('span', { class: 'ic-tag', text: c.tag }), el('b', { text: c.name }), c.inv ? el('span', { text: ' 🔒', title: t('cinv') }) : null]), c.motto ? el('small', { text: clean(c.motto) }) : null, (cnt != null) ? el('small', { text: cnt + ' ' + t('mcount') }) : null]);
+    var tx = el('div', { class: 'ic-bt2' }, [el('div', null, [el('span', { class: 'ic-tag', text: c.tag }), el('b', { text: c.name }), c.inv ? el('span', { text: ' 🔒', title: t('cinv') }) : null]), c.motto ? el('small', { 'data-nt': '', text: clean(c.motto) }) : null, (cnt != null) ? el('small', { text: cnt + ' ' + t('mcount') }) : null]);
     h.appendChild(em); h.appendChild(tx); return h;
   }
   var CQ = { q: '', timer: null };
@@ -2731,7 +2731,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
         (rows || []).forEach(function (r) {
           var cl = normClub(r), cnt = (r.club_members && r.club_members[0] && r.club_members[0].count) | 0, nb = el('button', { type: 'button', class: 'ic-nk', text: cl.name }); nb.onclick = function () { openClub(cl.id) };
           var act = !cl.inv ? btn(t('join'), 's', function () { joinClub(cl.id) }) : inv[cl.id] ? btn(t('accept'), 's', function () { joinClub(cl.id) }) : el('small', { class: 'ic-lock', text: '🔒 ' + t('invonly') });
-          ls2.appendChild(el('div', { class: 'ic-p' }, [el('span', { class: 'ic-ce ic-sm', text: cl.emoji, style: 'background:' + cl.color }), el('div', { class: 'ic-pi' }, [el('div', null, [el('span', { class: 'ic-tag', text: cl.tag }), nb]), el('small', { text: cnt + ' ' + t('mcount') + (cl.motto ? ' · ' + clean(cl.motto) : cl.descr ? ' · ' + clean(cl.descr) : '') })]), act]));
+          ls2.appendChild(el('div', { class: 'ic-p' }, [el('span', { class: 'ic-ce ic-sm', text: cl.emoji, style: 'background:' + cl.color }), el('div', { class: 'ic-pi' }, [el('div', null, [el('span', { class: 'ic-tag', text: cl.tag }), nb]), el('small', { text: cnt + ' ' + t('mcount') }, [(cl.motto || cl.descr) ? el('span', { 'data-nt': '', text: ' · ' + clean(cl.motto || cl.descr) }) : null])]), act]));
         });
       } catch (e) { ls2.textContent = errText(e) }
     }
@@ -2749,7 +2749,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   async function myClubView(v, c) {
     var owner = c.owner === cur.uid, ck = 'club:' + c.id;
     v.style.padding = '0'; v.style.gap = '0';
-    var head = el('div', { style: 'margin:10px 12px 0' }, [clubBanner(c)]); if (c.descr) head.appendChild(el('small', { text: clean(c.descr), style: 'display:block;margin-top:6px;opacity:.8' }));
+    var head = el('div', { style: 'margin:10px 12px 0' }, [clubBanner(c)]); if (c.descr) head.appendChild(el('small', { 'data-nt': '', text: clean(c.descr), style: 'display:block;margin-top:6px;opacity:.8' }));
     var sub = el('div', { class: 'ic-tabs', style: 'padding-top:8px' }), body = el('div', { style: 'flex:1;min-height:0;display:flex;flex-direction:column' });
     var tl = [['chat', t('cchat')], ['mem', t('members')]]; if (owner) tl.push(['mng', '⚙ ' + t('manage')]);
     var tb = tl.map(function (x) { var b = el('button', { type: 'button', class: 'ic-tab', text: x[1], 'data-k': x[0] }); b.onclick = function () { show(x[0]) }; sub.appendChild(b); return b });
@@ -2808,7 +2808,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (c.inv && !mine) invd = (await myInvites()).some(function (r) { return r.club_id === c.id });
       box.textContent = ''; await loadMeta((mem || []).map(function (r) { return r.user_id }));
       box.appendChild(clubBanner(c, (mem || []).length));
-      if (c.descr) box.appendChild(el('div', { class: 'ic-card', text: clean(c.descr) }));
+      if (c.descr) box.appendChild(el('div', { class: 'ic-card', 'data-nt': '', text: clean(c.descr) }));
       box.appendChild(el('h4', { text: t('members'), style: 'margin:4px 0 0' }));
       var l = el('div', { class: 'ic-ls' }); (mem || []).forEach(function (r) { var p = r.profiles || { nick: '?' }; l.appendChild(personRow({ id: r.user_id, nick: p.nick, av: avOf(r.user_id), lvl: (meta[r.user_id] || {}).lvl, role: r.role })) }); box.appendChild(l);
       if (!mine) { if (!c.inv || invd) box.appendChild(btn(invd ? t('accept') : t('join'), '', function () { joinClub(c.id) })); else box.appendChild(el('div', { class: 'ic-card', text: '🔒 ' + t('invonlyd') })) }
@@ -2822,7 +2822,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   /* ---------- лента: записи игроков ---------- */
   var F = { img: null, pv: null, root: null, list: null, ta: null, st: null, tab: 'all', rows: [], liked: {}, timer: null, draft: '', btns: [] };
   function feedBuild() {
-    if (F.root) return F.root;
+    if (F.root && F.en === enL()) return F.root; F.en = enL();
     F.ta = el('textarea', { maxlength: '500', placeholder: t('fph'), 'aria-label': t('fph') }); F.st = el('div', { class: 'ic-st' });
     var post = btn(t('fpost'), '', feedPost), fi = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', style: 'display:none', 'aria-label': t('photo') });
     var att = btn(t('photo'), 'g', function () { fi.click() }); fi.onchange = function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) feedPick(f) }; F.pv = el('div', { class: 'ic-pv' });
@@ -2932,7 +2932,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
   }
   function mountBurrow(host) {
     if (!live()) return; var tk = String(host.getAttribute('data-t') || '').slice(0, 20), nm = host.getAttribute('data-n') || tk; if (!tk) return;
-    host.setAttribute('data-m', '1'); var B = burrows[tk] || (burrows[tk] = makeBurrow(tk, nm));
+    host.setAttribute('data-m', '1'); var B = burrows[tk]; if (!B || B.en !== enL()) { B = burrows[tk] = makeBurrow(tk, nm); B.en = enL() }
     host.textContent = ''; host.appendChild(B.root); var ch = getChat('a:' + tk);
     if (Date.now() - B.ts > 10000) B.load().catch(function () {});
     ch.start(5000);
@@ -2977,8 +2977,16 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
     tab = k; if (!ui) return; ui.tbs.forEach(function (b) { var on = b.getAttribute('data-k') === k; b.classList.toggle('ic-act', on); b.setAttribute('aria-selected', on ? 'true' : 'false') });
     ui.wpb.style.display = k === 'chat' ? '' : 'none'; onFr = null; renderView(quiet);
   }
+  function relabel() {
+    ui.title.textContent = '💬 ' + t('chat'); ui.rules.textContent = t('rules');
+    var ic = { chat: ['💬', 'tchat'], friends: ['👥', 'tfr'], clubs: ['🛡', 'tcl'] };
+    ui.tbs.forEach(function (b) { var x = ic[b.getAttribute('data-k')]; if (x) b.textContent = x[0] + ' ' + t(x[1]) });
+    var cb = ui.panel.querySelector('.ic-h .ic-ib'); if (cb) { cb.title = t('cloud'); cb.setAttribute('aria-label', t('cloud')) }
+    ui.wpb.title = t('wp'); ui.wpb.setAttribute('aria-label', t('wp'));
+    ui.panel.setAttribute('aria-label', t('chat')); ui.fab.setAttribute('aria-label', t('chat'));
+  }
   function renderView(quiet) {
-    if (!ui) return; stopPanelChats(); ui.body.textContent = ''; ui.rules.style.display = tab === 'chat' ? '' : 'none'; viewKey = live() ? 'L' : 'N:' + status;
+    if (!ui) return; relabel(); stopPanelChats(); ui.body.textContent = ''; ui.rules.style.display = tab === 'chat' ? '' : 'none'; viewKey = live() ? 'L' : 'N:' + status;
     if (!live()) { ui.body.appendChild(el('div', { class: 'ic-e', text: t(status === 'ok' || status === 'syncing' ? 'none' : status) })); return }
     if (tab === 'chat') { var c = getChat(CFG.room); ui.body.appendChild(c.build()); if (open && !quiet) c.start(4000) }
     else if (tab === 'friends') friendsView(ui.body); else clubsView(ui.body);
@@ -3562,7 +3570,7 @@ let RATE=(()=>{try{const v=+localStorage.getItem('sim-rate');return v>20&&v<500?
 const cvA=(v,d)=>{if(!FXON())return fm(v,d);const x=v/FXR();return fm(x,Math.abs(x)>=1000?0:Math.abs(x)<1?4:Math.max(2,d))};
 const RUBF=n=>fm(n,Math.abs(n%1)>.004?2:0)+' ₽';
 window.openGovernmentModal=function(){let o=document.getElementById('govm');if(o)o.remove();o=document.createElement('div');o.id='govm';o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';o.innerHTML='<div style="background:var(--card,#1d2433);color:var(--tx,#fff);border-radius:16px;padding:22px 26px;max-width:360px;text-align:center;font-family:inherit"><div style="font-size:42px">🏛️</div><h3 style="margin:8px 0">Правительство</h3><p style="opacity:.8;font-size:14px">Здесь будет оформление паспорта. Раздел в разработке.</p><button style="margin-top:12px;padding:8px 18px;border:0;border-radius:10px;background:#ff8a1f;color:#fff;font-weight:700;cursor:pointer">Закрыть</button></div>';o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};document.body.appendChild(o)};
-function note(m){S.nf=S.nf||[];S.nf.unshift({t:Date.now(),m,r:0});S.nf.length=Math.min(S.nf.length,50);const d=document.createElement('div');d.textContent=m;$('#tt').append(d);setTimeout(()=>d.remove(),5000)}
+function note(m,k){if(k)document.querySelectorAll('#tt [data-k="'+k+'"]').forEach(e=>e.remove());S.nf=S.nf||[];S.nf.unshift({t:Date.now(),m,r:0});S.nf.length=Math.min(S.nf.length,50);const d=document.createElement('div');d.textContent=m;if(k)d.dataset.k=k;$('#tt').append(d);setTimeout(()=>d.remove(),k?2000:5000)}
 const tpUI=(a,k)=>`<div class="pr" style="justify-content:center"><button class="${T.tp?'':'on'}" data-a="tp" data-v="0">По рынку</button><button class="${T.tp?'on':''}" data-a="tp" data-v="1">Тейк-профит</button></div>${T.tp?`<input id="px" type="number" step="any" value="${T.px||Math.round(a.p*(k==='s'?(a.bond?1.004:1.05):(a.bond?.996:.95))*100)/100}" style="margin:10px 0 4px"><div class="er" style="margin:0 0 8px;color:#555">${k==='s'?'Продать, когда цена поднимется до этого уровня (₽)':'Купить, когда цена опустится до этого уровня (₽)'}</div>`:''}`;
 function addOrder(k){const a=ast(S.asset),p=S.ports.find(x=>x.id===T.bp),px=+($('#px')&&$('#px').value||T.px);if(!(px>0))return;(p.or=p.or||[]).push({k,t:a.t,lots:T.lots,px});flg('tp');S.sel=p.id;S.view='port';save();render();close();note('Заявка тейк-профит: '+(k==='s'?'продать ':'купить ')+T.lots+' лот. '+a.n+' по '+P(px))}
 const ntTrade=(ti,bo)=>{try{if(window.IGC&&IGC.ntTrade)IGC.ntTrade(ti,bo)}catch(e){}};function alerts(){const l=S.al;if(!l||!l.length)return;for(const x of l.slice()){const a=ast(x.t);if(!a||(!sim(a)&&!a.live))continue;if(x.d==='u'?a.p>=x.px:a.p<=x.px){S.al=S.al.filter(y=>y!==x);const m=L2('🔔 '+a.n+': цена '+(x.d==='u'?'поднялась до ':'опустилась до ')+P(a.p)+' (цель '+P(x.px)+')','🔔 '+a.n+': price '+(x.d==='u'?'rose to ':'fell to ')+P(a.p)+' (target '+P(x.px)+')');note(m);ntTrade(L2('Цена достигла уровня','Price alert'),m);save()}}}function orders(){alerts();for(const p of S.ports)for(const o of(p.or||[]).slice()){const a=ast(o.t);if(!sim(a)&&!a.live)continue;if(o.k==='s'&&(p.h[o.t]||0)<o.lots){p.or=p.or.filter(x=>x!==o);{const m=L2('Заявка отменена: нет '+a.n+' в портфеле','Order cancelled: no '+a.n+' in the portfolio');note(m);ntTrade('FinLis',m)}continue}if(o.k==='s'?a.p<o.px:a.p>o.px)continue;const c=Math.round(o.lots*a.l*a.p*100)/100;if(o.k==='b'){if(c>p.cash)continue;p.cash=Math.round((p.cash-c)*100)/100;p.h[o.t]=(p.h[o.t]||0)+o.lots;if(a.bond)(p.bd=p.bd||[]).push({t:o.t,lots:o.lots,at:Date.now(),paid:0});p.ev.unshift({t:o.t,lots:o.lots,amt:c,d:Date.now()})}else{p.cash=Math.round((p.cash+c)*100)/100;p.h[o.t]-=o.lots;if(a.bond)bdSub(p,o.t,o.lots);if(!p.h[o.t])delete p.h[o.t];p.ev.unshift({t:o.t,lots:o.lots,amt:c,d:Date.now(),k:'s'})}p.or=p.or.filter(x=>x!==o);{const m=L2('Сработал тейк-профит: '+(o.k==='s'?'продано ':'куплено ')+o.lots+' лот. '+a.n+' по '+P(a.p),'Take-profit executed: '+(o.k==='s'?'sold ':'bought ')+o.lots+' lot(s) of '+a.n+' at '+P(a.p));note(m);ntTrade(L2('Заявка исполнена','Order executed'),m)}}}
@@ -3611,7 +3619,7 @@ const acts={
   S.al=S.al||[];if(S.al.length>=30){er.textContent=L2('Не больше 30 оповещений','No more than 30 alerts');return}
   S.al.push({t:a.t,px:Math.round(px*1e4)/1e4,d});save();close();render();note(L2('🔔 Оповещение: '+a.n+' '+(d==='u'?'выше ':'ниже ')+P(px),'🔔 Alert set: '+a.n+' '+(d==='u'?'above ':'below ')+P(px)))},
  aldel:v=>{if(S.al)S.al.splice(+v,1);save();acts.alm();render()},
- fav:v=>{const f=S.fav=S.fav||[],i=f.indexOf(v);i<0?(f.push(v),flg('fav'),note('★ Добавлено в избранное')):(f.splice(i,1),note('Убрано из избранного'));save();render()},ff:v=>{if(v&&!S.ff)S.ff=true;else{S.ff=false;S.ft=''}save();render()},ft:v=>{if(S.ft===v){S.ft='';S.ff=false}else S.ft=v;save();render()},cur:()=>setCur(S.cur==='usd'?'eur':S.cur==='eur'?'rub':'usd'),setcur:v=>setCur(v),
+ fav:v=>{const f=S.fav=S.fav||[],i=f.indexOf(v);i<0?(f.push(v),flg('fav'),note('★ Добавлено в избранное','fav')):(f.splice(i,1),note('Убрано из избранного','fav'));save();render()},ff:v=>{if(v&&!S.ff)S.ff=true;else{S.ff=false;S.ft=''}save();render()},ft:v=>{if(S.ft===v){S.ft='';S.ff=false}else S.ft=v;save();render()},cur:()=>setCur(S.cur==='usd'?'eur':S.cur==='eur'?'rub':'usd'),setcur:v=>setCur(v),
  course:()=>{S.view='course';S.cl=S.cl||'inf';(S.cd=S.cd||{})[S.cl]=1;save();render()},lsn:v=>{S.cl=v;(S.cd=S.cd||{})[v]=1;save();render();const x=$('#X');x.scrollTop=0;if(innerWidth<=900)x.scrollIntoView()},qa:v=>{const q=v.split('|');(S.qa=S.qa||{})[q[0]]=+q[1];save();render()},tp:v=>{T.tp=+v;T.px=0;T.m==='s'?sellM():buyM()},
  co:v=>{const[t,x]=v.split('|'),p=S.ports.find(q=>q.id===S.sel);p.or=(p.or||[]).filter(o=>!(o.t===t&&String(o.px)===x));save();render()},
  nf:()=>{const l=S.nf||[];open('<button class="xcl" data-a="cls" aria-label="'+L2('Закрыть','Close')+'">✕</button><h3>Уведомления</h3><div class="rl" style="max-height:320px">'+(l.length?l.map(n=>`<div class="ni">${E(n.m)}<small>${new Date(n.t).toLocaleString('ru-RU')}</small></div>`).join(''):'<p>Пока нет уведомлений</p>')+'</div>',1);l.forEach(n=>n.r=1);save();render()},
@@ -5864,10 +5872,11 @@ Object.assign(D,{"Глава 1. Принцип работы банка, бирж
 Object.assign(D,{'Capex: во что компания вкладывает деньги':'Capex: where the company invests its money'});
 Object.assign(LEN,{'У двух компаний одинаковая EBITDA, но у первой Capex втрое больше. Что это значит для свободных денег?':'Two companies have the same EBITDA, but the first has three times the Capex. What does this mean for free cash?','Ничего: одинаковая EBITDA означает одинаковые свободные деньги':'Nothing: the same EBITDA means the same free cash','У первой свободных денег, скорее всего, меньше':'The first most likely has less free cash','У первой свободных денег больше, потому что вложения всегда окупаются':'The first has more free cash because investment always pays back','FCF = операционный денежный поток − Capex. Чем больше вложений при той же EBITDA, тем меньше остаётся свободных денег, пока вложения не окупятся.':'FCF = operating cash flow − Capex. The more investment at the same EBITDA, the less free cash remains until the investment pays back.','Capex / амортизация заметно больше 1 несколько лет подряд. Что это может означать?':'Capex / depreciation is well above 1 for several years. What can it mean?','Компания расширяет базу активов и инвестирует в рост':'The company is expanding its asset base and investing in growth','Компания сокращает бизнес':'The company is shrinking its business','Компания не тратит деньги на оборудование':'The company spends nothing on equipment','Когда вложения превышают списание старых активов, база активов растёт. Окупятся ли вложения, показывают выручка и маржа в следующие годы.':'When investment exceeds the write-off of old assets, the asset base grows. Whether it pays back shows up in revenue and margin in the following years.','Компания резко сократила Capex, и свободный денежный поток вырос. Как это оценить?':'A company sharply cut Capex and free cash flow rose. How should this be read?','Однозначно хорошо':'Clearly good','Нужно выяснить причину: возможно, компания недоинвестирует, и позже понадобятся крупные вложения':'Find out why: the company may be under-investing and need big spending later','Capex никак не связан с будущим компании':'Capex has no link to the company’s future','Рост FCF за счёт урезания Capex может быть временным: изношенное оборудование всё равно придётся заменить.':'FCF growth from cutting Capex can be temporary: worn equipment will still have to be replaced.'});
 /* v17: недостающие ключи перевода (существующие не перезаписываются) */
-const NEWD={"Имущество": "Property", "Батл пасс": "Battle Pass", "Лента": "Feed", "События в разработке": "Events are under development", "Раздел в разработке.": "Coming soon.", "Ивенты": "Events", "Уровни": "Levels", "Мастер": "Master", "Легенда": "Legend", "Сменить аватар": "Change avatar", "Ник": "Nickname", "Тег клуба": "Club tag", "Имя": "Name", "О себе": "About me", "Статистика": "Statistics", "Личные ссылки": "Personal links", "Загрузить своё фото": "Upload your photo", "Убрать фото": "Remove photo", "Опубликовать": "Post", "Принять управление": "Take control", "Далее": "Next", "Пропустить": "Skip", "Лис Финис": "Fox Finis", "Словарик": "Glossary", "Итоги курса": "Course summary", "На биржу": "To the exchange", "Достижения": "Achievements", "Профиль": "Profile", "Город": "City", "Бейдж": "Badge", "Всего": "Total", "Активных событий нет.": "No active events."};for(const k in NEWD)if(!(k in D))D[k]=NEWD[k];
+const NEWD={"Имущество": "Property", "Батл пасс": "Battle Pass", "Лента": "Feed", "События в разработке": "Events are under development", "Раздел в разработке.": "Coming soon.", "Ивенты": "Events", "Уровни": "Levels", "Мастер": "Master", "Легенда": "Legend", "Сменить аватар": "Change avatar", "Ник": "Nickname", "Тег клуба": "Club tag", "Имя": "Name", "О себе": "About me", "Статистика": "Statistics", "Личные ссылки": "Personal links", "Загрузить своё фото": "Upload your photo", "Убрать фото": "Remove photo", "Опубликовать": "Post", "Принять управление": "Take control", "Далее": "Next", "Пропустить": "Skip", "Лис Финис": "Fox Finis", "Словарик": "Glossary", "Итоги курса": "Course summary", "На биржу": "To the exchange", "Достижения": "Achievements", "Профиль": "Profile", "Город": "City", "Бейдж": "Badge", "Всего": "Total", "Активных событий нет.": "No active events.", "В ближайшие 60 дней отчётов нет.": "No reports in the next 60 days.", "Рекомендованные или утверждённые дивиденды.": "Recommended or approved dividends."};for(const k in NEWD)if(!(k in D))D[k]=NEWD[k];
 const DK=Object.keys(D).sort((a,b)=>b.length-a.length),RX=new RegExp(DK.map(k=>'(?<![А-Яа-яЁё])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![а-яё])').join('|'),'g');
-const PT=[[/ещё (\d+)/g,'$1 more'],[/урок (\d+) из (\d+)/g,'lesson $1 of $2'],[/(\d+) из (\d+)/g,'$1 of $2'],[/очков (\d+)/g,'points $1']],trTxt=s=>PT.reduce((t,[r,v])=>t.replace(r,v),s.replace(RX,m=>D[m]||m)),RU=/[А-Яа-яЁё]/;
-function tr(root){if(LG!=='en'||!root)return;const b=root.nodeType===3?root.parentNode:root;if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=n.nodeValue;if(RU.test(v)){const x=trTxt(v);if(x!==v)n.nodeValue=x}}
+const PT=[[/(\d{1,2}) янв[а-я]*\.?/g,'$1 Jan'],[/(\d{1,2}) фев[а-я]*\.?/g,'$1 Feb'],[/(\d{1,2}) мар[а-я]*\.?/g,'$1 Mar'],[/(\d{1,2}) апр[а-я]*\.?/g,'$1 Apr'],[/(\d{1,2}) мая[а-я]*\.?/g,'$1 May'],[/(\d{1,2}) июн[а-я]*\.?/g,'$1 Jun'],[/(\d{1,2}) июл[а-я]*\.?/g,'$1 Jul'],[/(\d{1,2}) авг[а-я]*\.?/g,'$1 Aug'],[/(\d{1,2}) сен[а-я]*\.?/g,'$1 Sep'],[/(\d{1,2}) окт[а-я]*\.?/g,'$1 Oct'],[/(\d{1,2}) ноя[а-я]*\.?/g,'$1 Nov'],[/(\d{1,2}) дек[а-я]*\.?/g,'$1 Dec'],[/\(реестр /g,'(record date '],[/(\d+) сут\. after purchase/g,'$1 d after purchase'],[/ещё (\d+)/g,'$1 more'],[/урок (\d+) из (\d+)/g,'lesson $1 of $2'],[/(\d+) из (\d+)/g,'$1 of $2'],[/очков (\d+)/g,'points $1']],trTxt=s=>PT.reduce((t,[r,v])=>t.replace(r,v),s.replace(RX,m=>D[m]||m)),RU=/[А-Яа-яЁё]/;
+const NT='.ic-m,.ic-pb,.ic-nk,.ic-tag,.ic-bt2 b,.ic-pi b,.ic-head b,[data-nt]',FLUC={};[['FinLis («Симулятор портфеля»): интерактивная образовательная среда по финансовой грамотности и инвестициям','FinLis (“Portfolio Simulator”): an interactive learning environment for financial literacy and investing','FinLis（“投资组合模拟器”）：学习金融知识与投资的互动教育平台']].forEach(a=>{FLUC[a[0]]=FLUC[a[1]]=[a[1],a[2]]});window.FL_NT=NT;window.FLUC=FLUC;
+function tr(root){if(LG!=='en'||!root)return;const b=root.nodeType===3?root.parentNode:root;if(!b)return;const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=n.nodeValue;if(n.parentElement&&n.parentElement.closest(NT)){const h=FLUC[v.trim()];if(h)n.nodeValue=h[0];continue}if(RU.test(v)){const x=trTxt(v);if(x!==v)n.nodeValue=x}}
  if(b.querySelectorAll)b.querySelectorAll('[aria-label],[placeholder]').forEach(el=>['aria-label','placeholder'].forEach(a=>{const v=el.getAttribute(a);if(v&&RU.test(v)){const x=trTxt(v);if(x!==v)el.setAttribute(a,x)}}))}
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1||n.nodeType===3)tr(n)}))).observe(document.body,{childList:true,subtree:true});
 function applyTH(){const r=document.documentElement;r.classList.toggle('lt',TH==='light');if(TH==='light')r.dataset.theme='light';else delete r.dataset.theme}
@@ -11241,7 +11250,30 @@ evView=function(){_ev.apply(this,arguments);safe(()=>{if(!isMember())return;cons
     if (parts.length > 1) { const t = parts.map(p => zhOne(p)); if (t.some((x, i) => x !== parts[i])) return t.join('') }
     return null;
   }
+  const FLX = [
+    [/^(?:Do not mix them up\. )?Bank deposits are insured by the state \(up to (.+) per bank\), but insurance does not cover rises and falls in share prices\.$/, m => '银行存款由国家保险（每家银行最高 ' + m[1] + '），但保险不覆盖股价的涨跌。'],
+    [/^up to (.+)$/, m => '最多 ' + m[1]], [/^over (.+)$/, m => '超过 ' + m[1]],
+    [/^Portfolio value: (.+)$/, m => '投资组合价值：' + m[1]], [/^Portfolio «(.*)»$/, m => '投资组合 «' + m[1] + '»'],
+    [/^Cafe revenue: (.+) this season$/, m => '本赛季咖啡馆收入：' + m[1]],
+    [/^(\d[\d\s,.]*) of (\d[\d\s,.]* ₽)$/, m => m[1] + ' / ' + m[2]],
+    [/^(\d+) votes?$/, m => m[1] + ' 票'], [/^(\d+) d after purchase$/, m => '购买后第 ' + m[1] + ' 天'],
+    [/^([A-Z][a-z]{2}) (\d{1,2}), (\d{4}) \(past\)$/, m => m[3] + '年' + FLM[m[1]] + '月' + m[2] + '日（已过）'],
+    [/^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4}) \(record date (\d{1,2}) ([A-Z][a-z]{2})\)$/, m => m[3] + '年' + FLM[m[2]] + '月' + m[1] + '日（登记日 ' + FLM[m[5]] + '月' + m[4] + '日）'],
+    [/^\$?([\d.,]+) billion$/, m => (parseFloat(m[1].replace(/,/g, '')) * 10).toFixed(0) + ' 亿美元'],
+    [/^IIS: tax benefits for the investor$/, () => 'IIS：投资者的税收优惠'], [/^IIS calculator$/, () => 'IIS 计算器'], [/^Check yourself: PDS and IIS$/, () => '自测：PDS 与 IIS'],
+    [/^No reports in the next 60 days\.$/, () => '未来 60 天内没有财报。'], [/^Recommended or approved dividends\.$/, () => '建议或已批准的股息。']
+  ];
+  const FLM = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   function zhOne(src) {
+    /* суммы в $ и €: переводим по правилам для ₽, потом возвращаем знак валюты */
+    const cs = src && src.match(/[$€](?=\d)/);
+    if (cs && !src.includes('₽')) {
+      const AM = /(\d(?:[\d\u00a0\u202f ,.]*\d)?)/.source;
+      const tmp = src.replace(new RegExp('[$€]' + AM, 'g'), '$1 ₽'), out = zhOne(tmp);
+      if (out !== tmp) return out.replace(new RegExp(AM + '\\s?₽', 'g'), cs[0] + '$1');
+    }
+    if (src) { const c = src.trim(); for (const [re, fn] of FLX) { const m = c.match(re); if (m) return src.replace(c, () => fn(m)) } }
+    { const m = /^(\s*)Invited: (\d+ \/ \d+)(\s*)$/.exec(src); if (m) return m[1] + '已邀请：' + m[2] + m[3] }
     if (!src || !HAS.test(src)) return src;
     const lead = src.match(/^\s*/)[0], trail = src.match(/\s*$/)[0], core = src.trim().replace(/\s+/g, ' ');
     let r = D[core] || zhx(core); if (r) return lead + r + trail;
@@ -11266,6 +11298,7 @@ evView=function(){_ev.apply(this,arguments);safe(()=>{if(!isMember())return;cons
   function doText(n) {
     const v = n.nodeValue; if (!v || outv.get(n) === v) return;
     const pe = n.parentElement; if (pe && SKIP.test(pe.tagName)) return;
+    if (pe && window.FL_NT && pe.closest(window.FL_NT)) { const h = window.FLUC[v.trim()]; if (h) { orig.set(n, v); outv.set(n, h[1]); n.nodeValue = h[1] } return }
     const t = zhOne(v);
     if (t !== v) { orig.set(n, v); outv.set(n, t); n.nodeValue = t }
   }
@@ -11821,11 +11854,12 @@ function thirdTab(){
   let ico=VIEWICO[v]||'',txt='';
   if(b){ico=ico||emo(b.textContent);txt=v==='prof'?'':clean(b.textContent)}
   if(v==='prof'){ico='👤'}
+  txt=({course:{ru:'Курс',en:'Course',zh:'课程'},mgmt:{ru:'Управление',en:'Management',zh:'管理'}}[v]||{})[lang()]||txt;
   if(!txt||txt.length>14)txt=({prof:{ru:'Профиль',en:'Profile',zh:'资料'},lvl:{ru:'Уровни',en:'Levels',zh:'等级'},evs:{ru:'Ивенты',en:'Events',zh:'活动'}}[v]||{})[lang()]||txt||tr('screen');
   return[ico||'▣',txt];
 }
 function updNav(){
-  setNb('L','☰',tr('menu'));{const v=typeof S==='undefined'?'':S.view,k=v==='course'?['📚','lessons']:(!v||v==='port'||v==='ex')?['💼','assets']:['🧭','sections'];setNb('M',k[0],tr(k[1]))}{const sp=nav.querySelector('#mnset span');if(sp&&sp.textContent!==tr('settings'))sp.textContent=tr('settings')}
+  setNb('L','☰',tr('menu'));{const v=typeof S==='undefined'?'':S.view,k=v==='course'?['📚','lessons']:(!v||v==='port'||v==='ex')?['💼','assets']:['🗂','sections'];setNb('M',k[0],tr(k[1]))}{const sp=nav.querySelector('#mnset span');if(sp&&sp.textContent!==tr('settings'))sp.textContent=tr('settings')}
   const t=thirdTab();setNb('X',t[0],t[1]);{const dt=D.getElementById('dtitle');if(dt){const x=t[0]+' '+t[1];if(dt.textContent!==x)dt.textContent=x}}
   nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.mp===H.dataset.mp?'page':'false'));
 }
@@ -11963,6 +11997,7 @@ html.mob #M::-webkit-scrollbar{display:none;width:0;height:0}
 #igauth input:not([type=checkbox]){padding:7px 12px!important}
 #igauth button{margin-top:7px;padding:9px!important}
 #igauth .lgs button{margin-top:0;padding:4px 11px!important}
+@media (max-height:680px){#igauth h2+div{display:none}#igauth input:not([type=checkbox]){padding:5px 12px!important}#igauth button{padding:7px!important}}
 #igauth .er{min-height:0!important;margin-top:3px!important}
 #igauth .ig-ag{font-size:11.5px!important;line-height:1.3!important;margin-top:6px!important}
 #igauth .ig-mv{font-size:10.5px!important;line-height:1.25!important;margin-top:7px!important}
@@ -11970,6 +12005,11 @@ html.mob #M::-webkit-scrollbar{display:none;width:0;height:0}
 #igauth .ig-ft>a{padding:6px!important}
 #igauth .ig-ft>div{margin-top:4px!important}
 }
+</style>
+<style id="fl-fix-fav">
+html.mob #tt{left:12px;right:12px;justify-items:center}
+html.mob #tt div{text-align:center}
+html.mob .fvl{display:table;margin:8px 0}
 </style>
 </body>
 </html>
