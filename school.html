@@ -3726,7 +3726,7 @@ async function mxJson(url,ms){
  const via=()=>mxJson0(MXPROXY+url.slice(base.length),ms);
  if(mxBadUntil>Date.now()){try{return await via()}catch(e){mxBadUntil=0}}
  try{return await mxJson0(url,ms)}catch(e){
-  if(!(e&&/нет связи|abort|timeout/i.test(String(e.message||e.name))))throw e;
+  if(!(e&&/нет связи|abort|time(d )?out/i.test(String(e.message||e.name))))throw e;
   try{const r=await via();mxBadUntil=Date.now()+10*60*1000;return r}catch(e2){throw e}
  }
 }
@@ -4813,7 +4813,7 @@ function ensureCandles(a,per){
  h.busy=1;h.ts=Date.now();
  const iv={h:60,d:24,w:7,m:31,a:31}[per],back={h:21,d:200,w:760,m:1900,a:9500}[per],n={h:120,d:120,w:104,m:60,a:400}[per],z=x=>String(x).padStart(2,'0'),f=new Date(Date.now()-back*864e5),from=f.getFullYear()+'-'+z(f.getMonth()+1)+'-'+z(f.getDate());
  const url=MXB()+''+(a.mk||'engines/stock/markets/shares/boards/TQBR/securities/'+encodeURIComponent(a.t))+'/candles.json?iss.meta=off&iss.only=candles&interval='+iv+'&from='+from;
- fetch(url,{signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(10000):undefined}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
+ mxJson(url,10000).then(j=>{
   const c=j.candles,ix=x=>c.columns.indexOf(x);
   if(!c.data.length)throw new Error('empty');
   h.rows=c.data.map(r=>({o:r[ix('open')],c:r[ix('close')],h:r[ix('high')],l:r[ix('low')],b:r[ix('begin')]})).slice(-n);h.err=0
@@ -7746,7 +7746,7 @@ async function fsHist(a){if(!a||sim(a)||a.bond||a.fund)return;const per=S.per,k=
  const iv={h:60,d:24,w:7,m:31,a:31}[per],back={h:90,d:2500,w:3650,m:5000,a:9500}[per],z=x=>String(x).padStart(2,'0'),f=new Date(Date.now()-back*864e5),from=f.getFullYear()+'-'+z(f.getMonth()+1)+'-'+z(f.getDate());
  try{let rows=[],st=0;for(let pg=0;pg<10;pg++){
    const u=MXB()+''+(a.mk||'engines/stock/markets/shares/boards/TQBR/securities/'+encodeURIComponent(a.t))+'/candles.json?iss.meta=off&iss.only=candles&interval='+iv+'&from='+from+'&start='+st;
-   const j=await(await fetch(u)).json(),c=j.candles,ix=x=>c.columns.indexOf(x);
+   const j=await mxJson(u,10000),c=j.candles,ix=x=>c.columns.indexOf(x);
    rows=rows.concat(c.data.map(r=>({o:r[ix('open')],c:r[ix('close')],h:r[ix('high')],l:r[ix('low')],b:r[ix('begin')]})));
    if(c.data.length<500)break;st+=c.data.length}
   if(rows.length)h.all=rows}catch(e){}
