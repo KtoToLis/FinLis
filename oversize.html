@@ -1716,18 +1716,18 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (lk.t > Date.now()) return err('Слишком много попыток. Подождите ' + Math.ceil((lk.t - Date.now()) / 1000) + ' с');
       if (!a) {                                                   // нет локального аккаунта: пробуем облако (новое устройство)
         let cr = null;
-        if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { cr = await IGC.loginNew($('#igu').value.trim(), $('#igp').value) } catch (e) {} $('#igok').disabled = false }
-        if (!cr || !cr.ok) { if (!(cr && cr.net)) bump(n, false); return err(cr && cr.net ? 'Нет связи с облаком. На новом устройстве войти можно только онлайн.' : (cr && cr.msg) || 'Неверный логин или пароль') }
+        if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ ' + (typeof LG !== 'undefined' && LG === 'en' ? 'Connecting to the server…' : 'Соединяемся с сервером…'); $('#igok').disabled = true; try { cr = await IGC.loginNew($('#igu').value.trim(), $('#igp').value) } catch (e) {} $('#igok').disabled = false }
+        if (!cr || !cr.ok) { if (!(cr && cr.net)) bump(n, false); return err(cr && cr.net ? 'Нет связи с облаком. На новом устройстве войти можно только онлайн.' + (window.FL_NETERR ? ' Не ответил шаг: ' + window.FL_NETERR : '') : (cr && cr.msg) || 'Неверный логин или пароль') }
         const salt = crypto.getRandomValues(new Uint8Array(16)), hh = await kdf($('#igp').value, salt), all = accts();
         all[n] = { name: cr.nick || $('#igu').value.trim(), salt: b2s(salt), hash: hh, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all); a = all[n];
       }
       $('#igok').disabled = true; const h = await kdf($('#igp').value, s2b(a.salt)); $('#igok').disabled = false;
       if (!eq(h, a.hash)) { bump(n, false); return err('Неверный логин или пароль') }
-      if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true; try { await IGC.afterLogin(n, a.name, $('#igp').value, !!a.legacy) } catch (e) {} $('#igok').disabled = false }
+      if (window.IGC) { const e0 = $('.er'); if (e0) e0.textContent = '☁ ' + (typeof LG !== 'undefined' && LG === 'en' ? 'Connecting to the server…' : 'Соединяемся с сервером…'); $('#igok').disabled = true; try { await IGC.afterLogin(n, a.name, $('#igp').value, !!a.legacy) } catch (e) {} $('#igok').disabled = false }
       bump(n, true); pend = { name: n, rm: $('#igrm') ? !!$('#igrm').checked : AUTORM() }; IG.tfa.KEY = 'sim-2fa-v1:' + n;
       finish(n);
     };
-    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igreg').onclick = () => screenReg(); $('#igfg').onclick = () => screenRecover();
+    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter' && !e.target.closest('#igc-modal') && !$('#igok').disabled) go() }; $('#igreg').onclick = () => screenReg(); $('#igfg').onclick = () => screenRecover();
   }
   function screenRecover(msg) { scr = { f: screenRecover, a: [msg] };
     card(`<p><b>Сброс пароля.</b> Введите логин, один из 8 резервных кодов и новый пароль. Коды выдаются в игре: Настройки → «Резервные коды». Если на сервере включена 2FA, понадобится и код из приложения.</p><label for="igu">Логин</label><input id="igu" autocomplete="username"><label for="igrc">Резервный код</label><input id="igrc" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="16"><label for="igp">Новый пароль (не короче 6 символов)</label><input id="igp" type="password" autocomplete="new-password"><label for="igp2">Повторите пароль</label><input id="igp2" type="password" autocomplete="new-password"><div id="igtw" style="display:none"><label for="igtc">Код из приложения-аутентификатора (2FA)</label><input id="igtc" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div><div class="er">${msg || ''}</div><button id="igok">Сбросить пароль</button><button class="g" id="igbk">Назад</button>`);
@@ -1738,7 +1738,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(raw)) return err('Логин: 3–20 букв, цифр, «_» или «-»');
       if (!$('#igrc').value.trim()) return err('Введите резервный код');
       if (p.length < 6) return err('Пароль слишком короткий'); if (p !== $('#igp2').value) return err('Пароли не совпадают');
-      const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; $('#igok').disabled = true;
+      const e0 = $('.er'); if (e0) e0.textContent = '☁ ' + (typeof LG !== 'undefined' && LG === 'en' ? 'Connecting to the server…' : 'Соединяемся с сервером…'); $('#igok').disabled = true;
       let r = null; try { r = await IGC.recover(raw, $('#igrc').value, p, $('#igtc').value) } catch (e) {} $('#igok').disabled = false;
       if (!r || r.net) return err('Нет связи с облаком. Сбросить пароль можно только онлайн.');
       if (r.need2fa) { $('#igtw').style.display = ''; $('#igtc').focus(); return err(r.msg) }
@@ -1748,7 +1748,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       const lm = jget(LOCK, {}); delete lm[n]; jset(LOCK, lm);
       screenLogin('<span style="color:#7fe08a">Пароль изменён. Войдите с новым паролем.</span>');
     };
-    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igbk').onclick = () => screenLogin();
+    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter' && !e.target.closest('#igc-modal') && !$('#igok').disabled) go() }; $('#igbk').onclick = () => screenLogin();
   }
   function screenReg(msg) { scr = { f: screenReg, a: [msg] };
     const first = !Object.keys(accts()).length;
@@ -1760,17 +1760,17 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       if (RESV(raw)) return err('Этот логин зарезервирован. Выберите другой');
       if (p.length < 6) return err('Пароль слишком короткий'); if (p !== $('#igp2').value) return err('Пароли не совпадают'); if (!$('#igag') || !$('#igag').checked) return err('Нужно принять соглашение и политику');
       const all = accts(); if (all[n]) return err('Такой логин уже занят');
-      if (window.IGC) { $('#igok').disabled = true; const e0 = $('.er'); if (e0) e0.textContent = '☁ …'; let cr = null; try { cr = await IGC.register(raw, p) } catch (e) {} $('#igok').disabled = false; if (cr && cr.err) return err(cr.msg) }
+      if (window.IGC) { $('#igok').disabled = true; const e0 = $('.er'); if (e0) e0.textContent = '☁ ' + (typeof LG !== 'undefined' && LG === 'en' ? 'Connecting to the server…' : 'Соединяемся с сервером…'); let cr = null; try { cr = await IGC.register(raw, p) } catch (e) {} $('#igok').disabled = false; if (cr && cr.err) return err(cr.msg) }
       $('#igok').disabled = true; const salt = crypto.getRandomValues(new Uint8Array(16)), hash = await kdf(p, salt);
       all[n] = { name: raw, salt: b2s(salt), hash, legacy: !Object.keys(all).length, tfa: 0, at: Date.now() }; jset(ACC, all); try { localStorage.setItem('ig-terms-v1', JSON.stringify({ v: '2026-12-22', t: Date.now() })) } catch (e) {}
       pend = { name: n, rm: AUTORM() }; finish(n);
     };
-    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igbk').onclick = () => screenLogin();
+    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter' && !e.target.closest('#igc-modal') && !$('#igok').disabled) go() }; $('#igbk').onclick = () => screenLogin();
   }
   function screen2fa(msg) { scr = { f: screen2fa, a: [msg] };
     card(`<p>Введите 6-значный код из Google Authenticator.</p><input id="igc" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus placeholder="000000"><div class="er">${msg || ''}</div><button id="igok">Подтвердить</button><button class="g" id="igbk">Назад</button>`);
     const go = async () => { const r = await IG.tfa.check($('#igc').value); if (r.ok) finish(pend.name); else err(r.err) };
-    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter') go() }; $('#igbk').onclick = () => screenLogin();
+    $('#igok').onclick = go; root.onkeydown = e => { if (e.key === 'Enter' && !e.target.closest('#igc-modal') && !$('#igok').disabled) go() }; $('#igbk').onclick = () => screenLogin();
   }
   function screen2faSetup() { scr = { f: screen2faSetup, a: [] };
     const b = IG.tfa.begin(accts()[pend.name].name);
@@ -1863,7 +1863,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
 
   /* ---------- HTTP ---------- */
   async function api(path, o) {
-    o = o || {}; var c = new AbortController(), to = setTimeout(function () { c.abort() }, o.timeout || 10000);
+    o = o || {}; var login = /^\/auth\/v1\/(token\?grant_type=password|factors\/)/.test(path); var c = new AbortController(), to = setTimeout(function () { c.abort() }, login ? 25000 : (o.timeout || 10000));
     try {
       var h = { apikey: CFG.key, 'Content-Type': 'application/json' };
       if (o.token) h.Authorization = 'Bearer ' + o.token;
@@ -1872,6 +1872,9 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       var tx = await r.text(), j = null; try { j = tx ? JSON.parse(tx) : null } catch (e) {}
       if (!r.ok) { var er = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); er.status = r.status; er.code = j && (j.error_code || j.code); er.err = j && typeof j.error === 'string' ? j.error : ''; throw er }
       return j;
+    } catch (e) {
+      if (!e.status) { window.FL_NETERR = path.split('?')[0].replace(/factors\/[^\/]+/, 'factors') + (e.name === 'AbortError' ? ' (нет ответа)' : ' (обрыв связи)'); if (login && !o._rt) { o._rt = 1; return api(path, o) } }
+      throw e
     } finally { clearTimeout(to) }
   }
   var isNet = function (e) { return !e || !e.status };
@@ -3046,7 +3049,7 @@ IG.tick = function (S, p, assets, t0, tokAdd, note) {
       box.onclose = function () { fin(false) };
       var inp = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '000000', 'aria-label': t('mfacode'), style: 'text-align:center;font-size:22px;letter-spacing:4px' });
       var go = btn(t('captgo'), '', function () { var v = inp.value.replace(/\D/g, ''); if (v.length !== 6) { er.textContent = t('mfabad'); inp.focus(); return } fin(v) });
-      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go.click() } };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go.click() } };
       box.appendChild(el('b', { text: '🔐 ' + t('mfatitle'), style: 'font-size:17px' })); box.appendChild(el('small', { text: t('mfasub'), style: 'opacity:.75' }));
       box.appendChild(inp); box.appendChild(er); box.appendChild(el('div', { class: 'ic-row' }, [go, btn(t('cancel'), 'g', function () { fin(false) })]));
       setTimeout(function () { try { inp.focus() } catch (e) {} }, 50);
