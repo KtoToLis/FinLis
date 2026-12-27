@@ -58,6 +58,23 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+// Ярлык на рабочем столе для портативной версии (установщику ярлыки делает сам NSIS).
+// Перезаписывается при каждом запуске, чтобы не сломался, если exe переместили.
+function createPortableShortcut() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE; // есть только у FinLis-Portable.exe
+  if (process.platform !== 'win32' || !exe) return;
+  try {
+    const link = path.join(app.getPath('desktop'), 'FinLis Portable.lnk');
+    shell.writeShortcutLink(link, 'create', {
+      target: exe,
+      cwd: path.dirname(exe),
+      icon: exe,
+      iconIndex: 0,
+      description: 'FinLis — симулятор инвестиций',
+    });
+  } catch (e) { console.warn('Не удалось создать ярлык:', e.message); }
+}
+
 app.whenReady().then(() => {
   app.setAppUserModelId('ru.finlis.app');
   // отдаём файлы игры только из папки app (выйти за её пределы нельзя)
@@ -84,6 +101,7 @@ app.whenReady().then(() => {
       { role: 'quit', label: 'Выход' },
     ] },
   ]));
+  createPortableShortcut();
   createWindow();
   app.on('activate', () => { if (!win) createWindow(); });
 });
