@@ -22,6 +22,7 @@
     },
     "files": [
       "main.js",
+      "icon.png",
       "app/**/*"
     ],
     "asar": true,
@@ -35,6 +36,9 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "FinLis",
       "artifactName": "FinLis-Setup.${ext}"
     },
     "portable": {
