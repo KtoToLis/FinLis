@@ -17,7 +17,7 @@ Nothing in FinLis is investment advice, and no real money is ever involved.
 
 - Virtual portfolios, orders, taxes, fees, dividends and coupons; hard mode; an offshore account and a bank/PDS calculator
 - Real MOEX quotes (with a fallback proxy for devices that do not trust the Russian root CA) plus educational bonds and a money-market fund
-- 46 interactive lessons, quizzes, a glossary and a scam-awareness section
+- 48 interactive lessons, quizzes, a glossary and a scam-awareness section
 - Levels, achievements, F-coins, a 3D city (Three.js) with buildings that unlock as you progress
 - Optional cloud features: accounts, cross-device saves, chat, friends, clubs, a feed, profile privacy, 2FA, notifications
 - Interface in Russian, English and Chinese
@@ -31,7 +31,7 @@ Nothing in FinLis is investment advice, and no real money is ever involved.
 | `oversize.html`, `school.html` | The game (single self-contained HTML files; `school.html` is the edition used for the demo and for schools) |
 | `sw.js`, `manifest.webmanifest` | PWA service worker and manifest |
 | `supabase_setup.sql`, `supabase_patch*.sql` | Database schema and migrations (run them in order in the Supabase SQL editor) |
-| `supabase/functions/{moex,register,tgbot}` | Supabase Edge Functions: MOEX quote proxy, registration with captcha, Telegram bot |
+| `supabase/functions/{moex,register,recover,tgbot}` | Supabase Edge Functions: MOEX quote proxy, registration with captcha, password recovery, Telegram bot |
 | `capacitor.config.json`, `package.json`, `.github/workflows/build-apk.yml` | Android build |
 | `windows/`, `.github/workflows/build-windows.yml` | Windows build |
 | `russian_root_ca.crt` | Public Russian Trusted Root CA certificate (needed to reach MOEX from the Android app) |
@@ -98,9 +98,10 @@ after agreement with the author; by sending one you allow the author to use it i
 
 ## Licence
 
-Copyright © 2026 Timofey Varapaykin. **All rights reserved.** The source code, texts and original artwork (fox mascot "Finis",
-icons, banners) are published for viewing. Copying, modifying, redistributing or using them in another product or service
+Copyright © 2026 Timofey Varapaykin. **All rights reserved.** The source code, texts and original artwork (fox mascot "Finis", banners)
+are published for viewing. Copying, modifying, redistributing or using them in another product or service
 requires the author's written permission, except what the GitHub Terms of Service allow (viewing and forking inside GitHub).
-Third-party components and 3D models keep their own licences and are listed with their authors in [NOTICE](NOTICE).
+The logo and app icons are based on the fox from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT License.
+Third-party components, artwork and 3D models keep their own licences and are listed with their authors in [NOTICE](NOTICE).
 
 *Disclaimer: FinLis is an educational game. Prices are delayed public data. Past results of the simulation do not predict real markets. FinLis is not affiliated with the Moscow Exchange or with any company shown in the game.*

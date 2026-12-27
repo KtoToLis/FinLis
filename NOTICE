@@ -31,7 +31,35 @@ The following 3D models come from Sketchfab and are licensed under Creative Comm
 These models stay under CC BY 4.0 and are NOT covered by the project's "all rights reserved" notice. Their authors are not
 affiliated with FinLis and do not endorse it. "Rolex" is a trademark of its owner; FinLis is not affiliated with it.
 
+Microsoft Fluent Emoji
+----------------------
+The logo and app icons are based on the fox from Fluent Emoji by Microsoft
+(https://github.com/microsoft/fluentui-emoji), licensed under the MIT License. That image is NOT covered by the
+project's "all rights reserved" notice.
+
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+
 Project materials
 -----------------
-The source code, texts and original artwork of the project (the fox mascot "Finis", icons, banners) are
-(c) 2026 Timofey Varapaykin, all rights reserved. See LICENSE.
+The source code, texts and original artwork of the project (the fox mascot "Finis", banners) are (c) 2026 Timofey Varapaykin, all rights reserved.
+See LICENSE. This does not include the Fluent Emoji fox used in the logo and app icons, or other third-party material listed above.
