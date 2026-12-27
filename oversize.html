@@ -4861,7 +4861,7 @@ function riskTest(){
 
 function crs(){
  const cur=CRS.find(l=>l.id===S.cl)||CRS[0],i=CRS.indexOf(cur);if(!cur.rk&&!document.documentElement.classList.contains('mob')&&!(S.cd||{})[cur.id]){(S.cd=S.cd||{})[cur.id]=1;try{save()}catch(e){}}let ch='',m='<button class="bx" data-a="exch">На биржу</button><button class="bx" data-a="ach">🏆 Достижения</button><div class="mh" style="margin:6px 0 4px">Курс: методы увеличения прибыли</div><div class="nt" style="color:#000;margin-bottom:8px">Пройдено: '+CRS.filter(isDone).length+' из '+CRS.length+'</div>';
- CRS.forEach(l=>{if(l.c!==ch){ch=l.c;m+='<div class="chh">'+ch+'</div>'}m+=`<button class="as sm ${l.id===cur.id?'on':''}" data-a="lsn" data-v="${l.id}">${isDone(l)?'✓ ':l.q&&!/✍/.test(l.ic||'')&&(S.cd||{})[l.id]?'◐ ':''}${l.ic||''}${l.t}</button>`});
+ CRS.forEach(l=>{if(l.c!==ch){ch=l.c;m+='<div class="chh">'+ch+'</div>'}m+=`<button class="as sm ${l.id===cur.id?'on':''}" data-a="lsn" data-v="${l.id}">${isDone(l)?'✓ ':l.q&&!/✍/.test(l.ic||'')&&(S.cd||{})[l.id]?'✓ ':''}${l.ic||''}${l.t}</button>`});
  m+='<button class="as sm" data-a="crsr" style="margin-top:12px;text-align:center">↻ Пройти курс заново</button>';
  $('#M').innerHTML=m;
  $('#X').innerHTML=`<div class="hd"><div><h2>${cur.t}</h2><small>${cur.c} · урок ${i+1} из ${CRS.length}</small></div></div><div class="lsn">${cur.h()}</div><div class="nav">${i>0?`<button class="buy" data-a="lsn" data-v="${CRS[i-1].id}">← Назад</button>`:'<span></span>'}${i<CRS.length-1?`<button class="buy" data-a="lsn" data-v="${CRS[i+1].id}">Далее →</button>`:'<button class="buy" data-a="exch">На биржу</button>'}</div>`;
