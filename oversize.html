@@ -1340,7 +1340,7 @@ IG.evTagHidden = a => { const m = typeof root.evMod === 'function' ? root.evMod(
 
 /* ===================== 13. УРОВНИ И F-ТОКЕНЫ ===================== */
 IG.levels = {
-  NAMES: ['Новичок', 'Ученик', 'Практик', 'Инвестор', 'Эксперт', 'Мастер', 'Легенда', 'Магнат', 'Титан', 'Оракул', 'Финансист', 'Архитектор', 'Хранитель', 'Властелин', 'Бессмертный'],
+  NAMES: ['Новичок', 'Ученик', 'Практик', 'Инвестор', 'Эксперт', 'Финансист', 'Мастер', 'Магнат', 'Легенда', 'Титан', 'Оракул', 'Архитектор', 'Хранитель', 'Властелин', 'Бессмертный'],
   BASE: 250, GROWTH: 1.161,
   step(i) { return i < 1 ? 0 : Math.round(this.BASE * Math.pow(this.GROWTH, i - 1) / 10) * 10 },     // 140,170,210,260,320,…
   xpAt(i) { let s = 0; for (let k = 1; k <= i; k++) s += this.step(k); return s },                   // XP, с которого начинается уровень i
@@ -3526,7 +3526,7 @@ function dash(p){
  const ks=Object.keys(sec),tot=ks.reduce((s,k)=>s+sec[k],0);let acc=0;
  const dn=ks.length?`<div class="d2" role="img" aria-label="Распределение по секторам" style="background:conic-gradient(${ks.map((k,i)=>{const s=`${COL[i%6]} ${acc}% ${acc+sec[k]/tot*100}%`;acc+=sec[k]/tot*100;return s}).join(',')})"></div><div class="lgd">${ks.map((k,i)=>`<span><i style="background:${COL[i%6]}"></i>${k}</span>`).join('')}</div>`:'<div class="em">Здесь появится диаграмма по секторам после первой покупки</div>';
  const z=n=>String(n).padStart(2,'0'),ev=p.ev.length?p.ev.slice(0,100).map(e=>{const d=new Date(e.d);if(e.k&&e.k.length>1)return loanEv(e,d,z);if(e.k==='d')return`<div class="ev"><div><b>Пополнение</b><br><span>${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="up">+${R(e.amt)}</b></div>`;const a=ast(e.t);return`<div class="ev"><div><b>${a.n}</b> <span>${e.t}</span><br><span>${(e.dv?'Дивиденды':{s:'Продажа',c:'Купон',m:'Погашение'}[e.k]||'Покупка')} · ${e.lots} лот. · ${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}</span></div><b class="${e.k?'up':'dn'}">${e.k?'+':'−'}${R(e.amt)}</b></div>`}).join(''):'<div class="em">Пока нет событий</div>';
- return`<div class="dg"><h4 class="w2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Стоимость портфеля: ${R(v)}${debt(p)>0?` <small style="font-weight:400;color:var(--mu)">(${L2('с учётом долга','net of debt')} ${R(debt(p))})</small>`:''}<button class="del" data-a="delp">Удалить портфель</button></h4><div class="cd w2">${S.pm==='m'?`<div class="bs">${b}</div>`:hist(p)}<div class="pr" style="margin:10px 0 0">${[['h','История'],['m','По месяцам']].map(([k,n])=>`<button class="${(S.pm||'h')===k?'on':''}" data-a="pm" data-v="${k}">${n}</button>`).join('')}</div></div>${bankHTML(p)}${loansHTML(p)}${taxHTML(p)}${anOne(p)}<h4>Аналитика</h4><h4>Последние события</h4><div class="cd ca">${dn}</div><div class="cd ce"><div class="evl" data-k="ev">${(p.or||[]).map(o=>`<div class="ev"><div><b>${ast(o.t).n}</b> <span>Тейк-профит · ${o.k==='s'?'продать':'купить'} ${o.lots} лот.</span><br><span>по цене ${P(o.px)}</span></div><button class="del" data-a="co" data-v="${o.t}|${o.px}">Отмена</button></div>`).join('')}${ev}</div></div></div>`}
+ return`<div class="dg"><h4 class="w2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">Стоимость портфеля: ${R(v)}${debt(p)>0?` <small style="font-weight:400;color:var(--mu)">(${L2('с учётом долга','net of debt')} ${R(debt(p))})</small>`:''}<button class="del" data-a="delp">Удалить портфель</button></h4><div class="cd w2">${S.pm==='m'?`<div class="bs">${b}</div>`:hist(p)}<div class="pr" style="margin:10px 0 0">${[['h','История'],['m','По месяцам']].map(([k,n])=>`<button class="${(S.pm||'h')===k?'on':''}" data-a="pm" data-v="${k}">${n}</button>`).join('')}</div></div>${bankHTML(p)}${loansHTML(p)}${taxHTML(p)}${anOne(p)}<h4>Аналитика</h4>${window.IGR?IGR.port(p):''}<h4>Последние события</h4><div class="cd ca">${dn}</div><div class="cd ce"><div class="evl" data-k="ev">${(p.or||[]).map(o=>`<div class="ev"><div><b>${ast(o.t).n}</b> <span>Тейк-профит · ${o.k==='s'?'продать':'купить'} ${o.lots} лот.</span><br><span>по цене ${P(o.px)}</span></div><button class="del" data-a="co" data-v="${o.t}|${o.px}">Отмена</button></div>`).join('')}${ev}</div></div></div>`}
 const rows=(t,r)=>`<h3 class="s">${t}</h3><div class="gr2">${r.map(([a,b,c])=>`<div class="rw"><div>${a}<small>${b}</small></div><b>${c}</b></div>`).join('')}</div>`;
 const BR={SBER:['#21a038','#0a5c20','SBER'],YDEX:['#fc3f1d','#2a2a2a','YDEX'],LKOH:['#e4002b','#1c3f94','LKOH'],GMKN:['#1b6ec2','#0a3f7d','GMKN'],MGNT:['#e30713','#a6000b','MGNT'],TOFZ1:['#2e7d32','#1b5e20','ОФЗ'],TCORP2:['#546e7a','#263238','КОРП'],LQDT:['#1565c0','#0d2f6b','LQDT']};
 const bc=a=>BR[a.t]||['#6fac47','#3d7a22',a.t];
@@ -4655,8 +4655,8 @@ ACH.push(
  {id:'ftk500',g:'c',ico:'🏦',t:'Казначей',d:'Заработайте 500 F-токенов.',pts:70,ok:()=>(S.ftokT||0)>=500},
  {id:'lv3',g:'x',ico:'💼',t:'Инвестор',d:'Достигните уровня «Инвестор».',pts:20,ok:()=>lvl(achPtsRaw()).i>=3},
  {id:'lv4',g:'x',ico:'🧠',t:'Эксперт',d:'Достигните уровня «Эксперт».',pts:30,ok:()=>lvl(achPtsRaw()).i>=4},
- {id:'lv5',g:'x',ico:'🥋',t:'Мастер',d:'Достигните уровня «Мастер».',pts:40,ok:()=>lvl(achPtsRaw()).i>=5},
- {id:'lv6',g:'x',ico:'🌟',t:'Легенда',d:'Достигните уровня «Легенда».',pts:50,ok:()=>lvl(achPtsRaw()).i>=6},
+ {id:'lv5',g:'x',ico:'🥋',t:'Финансист',d:'Достигните уровня «Финансист».',pts:40,ok:()=>lvl(achPtsRaw()).i>=5},
+ {id:'lv6',g:'x',ico:'🌟',t:'Мастер',d:'Достигните уровня «Мастер».',pts:50,ok:()=>lvl(achPtsRaw()).i>=6},
  {id:'post5',g:'x',ico:'✍️',t:'Автор',d:'Опубликуйте 5 записей в Ленте.',pts:15,ok:()=>(S.feed||[]).length>=5},
  {id:'lnk3',g:'x',ico:'🌐',t:'Везде на связи',d:'Добавьте 3 ссылки в профиль.',pts:10,ok:()=>!!(S.pf&&(S.pf.lk||[]).length>=3)}
 );
@@ -4993,7 +4993,7 @@ function profView(){
 <input id="pf" type="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true"><div class="er" id="perr" style="margin:0" role="alert"></div>
 <h3 class="s">${L2('Личные ссылки','Personal links')}</h3>${((p.lk||[]).map((x,i)=>`<div class="fd" style="align-items:center"><span class="fdt"><b>${E(x.t||'')}</b> <a href="${E(x.u)}" target="_blank" rel="noopener noreferrer nofollow">${E(x.u)}</a></span><button class="del" data-a="lkd" data-v="${i}" aria-label="${L2('Удалить ссылку','Remove link')}">✕</button></div>`).join(''))}${(p.lk||[]).length<5?`<div class="fpost" style="margin-top:8px;flex-wrap:wrap"><input id="lkt" type="text" maxlength="30" placeholder="${L2('Название (Telegram, сайт…)','Title (Telegram, site…)')}" style="max-width:220px"><input id="lku" type="text" maxlength="200" inputmode="url" placeholder="https://"><button class="pr2" data-a="lka">${L2('Добавить','Add')}</button></div><div class="er" id="lke" role="alert" style="margin:6px 0 0"></div>`:`<p class="nt">${L2('Максимум 5 ссылок.','Up to 5 links.')}</p>`}
 <h3 class="s">О себе</h3><textarea id="pb" maxlength="300" rows="4" placeholder="Например: изучаю инвестиции, коплю на первый портфель">${E(p.bio||'')}</textarea><div class="nt"><span id="pbc">${(p.bio||'').length}</span> / 300</div>
-<h3 class="s">Статистика</h3><div class="gr2"><div class="rw"><div>Портфелей</div><b>${S.ports.length}</b></div><div class="rw"><div>Уроков пройдено</div><b>${CRS.filter(isDone).length} из ${CRS.length}</b></div><div class="rw"><div>Верных ответов в тестах</div><b>${qs} из ${qn}</b></div><div class="rw"><div>Фигур на графиках</div><b>${Object.values(S.dr||{}).reduce((s,x)=>s+x.length,0)}</b></div></div>${statsHTML()}
+<h3 class="s">Статистика</h3><div class="gr2"><div class="rw"><div>Портфелей</div><b>${S.ports.length}</b></div><div class="rw"><div>Уроков пройдено</div><b>${CRS.filter(isDone).length} из ${CRS.length}</b></div><div class="rw"><div>Верных ответов в тестах</div><b>${qs} из ${qn}</b></div><div class="rw"><div>Фигур на графиках</div><b>${Object.values(S.dr||{}).reduce((s,x)=>s+x.length,0)}</b></div></div>${statsHTML()}${window.IGR?IGR.prof():''}
 <h3 class="s">Достижения (${un} из ${ACH.length})</h3>${achAll()}
 <h3 class="s">Обучение и данные</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="pr2" data-a="tur">🦊 Пройти обучение заново</button><button class="del" data-a="wipe">Удалить все данные</button></div><p class="nt">«Удалить все данные» стирает портфели, достижения, прогресс курса, профиль и рисунки на графиках.</p>`}
 
@@ -5854,7 +5854,7 @@ html .tot.gc.gth:not(.cimg) .up,html .tot.gc.gth:not(.cimg) .dn{text-shadow:0 1p
 <script id="v046js">
 /* ===== v0.46: уровни, банк, синхронизация карты ===== */
 /* «Открывает активы» в карточке уровня */
-function lvAssetsHTML(n){
+function lvAssetsHTML(n){ if(window.IGR&&IGR.REW[n])return IGR.card(n);
  const l=A.filter(a=>lvOf(a)===n);
  return`<div class="lva"><span class="lvah">${L2('Открывает активы:','Unlocks assets:')}</span>${l.length?l.map(a=>`<span class="lvac">${avatar(a,22)}<span>${E(a.n)}</span><small>${E(a.t)}</small></span>`).join(''):`<span class="lvan">${L2('новых активов нет','no new assets')}</span>`}</div>`}
 /* Банк: кнопка «Открыть бизнес-счёт» */
@@ -12067,6 +12067,124 @@ html.mob .fvl{display:table;margin:8px 0}
     c.appendChild(a);
   }
   new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); add();
+})();
+</script>
+<script>
+/* ===== Награды уровней: рамки, темы, значок, аналитика, бенчмарки ===== */
+window.IGR = (() => {
+  const REW = { 6: ['frame', 1], 8: ['theme', 1], 9: ['frame', 2], 10: ['an'], 11: ['theme', 2], 12: ['frame', 3], 13: ['bm'], 14: ['theme', 3], 15: ['badge'] };
+  const FR = [['Бронза', 'Bronze', 6], ['Серебро', 'Silver', 9], ['Золото', 'Gold', 12]];
+  const TH = [['Океан', 'Ocean', 8], ['Изумруд', 'Emerald', 11], ['Аметист', 'Amethyst', 14]];
+  const lv = () => window.IG_DEMO ? 15 : lvl(achPts()).i + 1;
+  const name = r => r[0] === 'frame' ? L2('Рамка профиля «' + FR[r[1] - 1][0] + '»', FR[r[1] - 1][1] + ' profile frame')
+    : r[0] === 'theme' ? L2('Тема оформления «' + TH[r[1] - 1][0] + '»', TH[r[1] - 1][1] + ' theme')
+    : r[0] === 'an' ? L2('Расширенная аналитика портфеля', 'Advanced portfolio analytics')
+    : r[0] === 'bm' ? L2('Сравнение с несколькими бенчмарками', 'Multi-benchmark comparison')
+    : L2('Особый значок 💎', 'Special 💎 badge');
+  const card = n => `<div class="lva"><span class="lvah">${L2('Награда:', 'Reward:')}</span><span class="lvac">${name(REW[n])}</span></div>`;
+
+  const css = document.createElement('style');
+  css.textContent = `
+  :root[data-lvframe="1"] .pfav>:first-child{box-shadow:0 0 0 4px #b87333}
+  :root[data-lvframe="2"] .pfav>:first-child{box-shadow:0 0 0 4px #aeb7c2}
+  :root[data-lvframe="3"] .pfav>:first-child{box-shadow:0 0 0 4px #e0b100,0 0 14px #e0b100}
+  :root[data-lvtheme="1"]{--or:#2f7cf6!important}
+  :root[data-lvtheme="2"]{--or:#0f9f6e!important}
+  :root[data-lvtheme="3"]{--or:#8b5cf6!important}
+  :root[data-lvbadge] .pfav{position:relative}
+  :root[data-lvbadge] .pfav::after{content:"💎";position:absolute;top:-6px;left:-6px;font-size:28px}
+  .igr{margin:12px 0}.igr button{margin:4px 6px 0 0;padding:6px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--cd);color:var(--ink);cursor:pointer}
+  .igr button.on{border-color:var(--or);color:var(--or)}.igr button:disabled{opacity:.45;cursor:default}`;
+  document.head.appendChild(css);
+
+  function apply() {
+    const r = document.documentElement, s = S.lvr || {}, n = lv();
+    const set = (k, v) => v ? r.setAttribute(k, v) : r.removeAttribute(k);
+    set('data-lvframe', s.frame && n >= FR[s.frame - 1][2] ? s.frame : 0);
+    set('data-lvtheme', s.theme && n >= TH[s.theme - 1][2] ? s.theme : 0);
+    set('data-lvbadge', n >= 15 ? 1 : 0);
+  }
+  const prof = () => {
+    const s = S.lvr || {}, n = lv();
+    const row = (k, list, title) => `<div><small>${title}</small><br><button data-igr="${k}" data-v="0" class="${!s[k] ? 'on' : ''}">${L2('Обычная', 'Default')}</button>` +
+      list.map((x, i) => `<button data-igr="${k}" data-v="${i + 1}" class="${s[k] === i + 1 ? 'on' : ''}" ${n < x[2] ? 'disabled' : ''}>${L2(x[0], x[1])}${n < x[2] ? ' · 🔒 ' + x[2] : ''}</button>`).join('') + '</div>';
+    return `<h3 class="s">${L2('Награды за уровни', 'Level rewards')}</h3><div class="igr">${row('frame', FR, L2('Рамка', 'Frame'))}${row('theme', TH, L2('Тема', 'Theme'))}</div>`;
+  };
+
+  /* ---------- котировки бенчмарков: закрытие на дату (или ближайшее раньше) ---------- */
+  const SRC = {
+    imoex: ['history/engines/stock/markets/index/securities/IMOEX', 'Индекс Мосбиржи (IMOEX)', 'MOEX index (IMOEX)'],
+    bonds: ['history/engines/stock/markets/index/securities/RGBITR', 'Индекс ОФЗ (RGBITR)', 'Government bonds (RGBITR)'],
+    gold: ['history/engines/currency/markets/selt/boards/CETS/securities/GLDRUB_TOM', 'Золото', 'Gold']
+  };
+  const Q = {}, iso = t => new Date(t).toISOString().slice(0, 10);
+  function close(k, t) {
+    const d = iso(t), key = k + d, c = Q[key];
+    if (c && (c.v !== undefined || Date.now() < c.retry)) return c.v;
+    Q[key] = { retry: Date.now() + 60000 };
+    fetch(MXB() + SRC[k][0] + `.json?iss.meta=off&iss.only=history&history.columns=TRADEDATE,CLOSE&from=${iso(t - 20 * 864e5)}&till=${d}`)
+      .then(r => r.json()).then(j => { const x = j.history.data.filter(q => q[1] > 0).pop(); if (x) { Q[key] = { v: x[1] }; render() } }).catch(() => {});
+  }
+
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
+  const rw = (a, b) => `<div class="rw"><div>${a}</div><b>${b}</b></div>`;
+  const deps = p => (p.ev || []).filter(e => e.k === 'd');
+
+  /* столько стоили бы те же деньги, внесённые в те же даты в бенчмарк */
+  function same(p, k) {
+    const d = deps(p), first = p.init - d.reduce((s, e) => s + e.amt, 0), now = close(k, Date.now());
+    let v = 0;
+    for (const [amt, t] of [[first, p.t0 || p.id]].concat(d.map(e => [e.amt, e.d]))) { const b = close(k, t); if (!b || !now) return null; v += amt * now / b }
+    return v;
+  }
+  function compare(p) {
+    const multi = lv() >= 13, wait = L2('загрузка…', 'loading…');
+    const line = k => { const v = same(p, k); return rw(L2(SRC[k][1], SRC[k][2]), v == null ? wait : pct(v / p.init - 1)) };
+    let h = `<h4>${L2('Сравнение с рынком', 'Versus the market')}</h4><div class="gr2">${rw(L2('Ваш портфель', 'Your portfolio'), pct(val(p) / p.init - 1))}${line('imoex')}`;
+    if (multi) {
+      const rate = S.lvr && S.lvr.infl || 6, years = (Date.now() - (p.t0 || p.id)) / 31557600000;
+      h += line('bonds') + line('gold') + rw(L2('Инфляция (допущение ' + rate + '% в год)', 'Inflation (assumed ' + rate + '% a year)'), pct(Math.pow(1 + rate / 100, years) - 1));
+    }
+    h += '</div>';
+    if (!multi) return h + `<p class="nt">🔒 ${L2('Облигации, золото, инфляция и «что если» — с 13-го уровня.', 'Bonds, gold, inflation and “what if” unlock at level 13.')}</p>`;
+    const days = S.lvr && S.lvr.days || 90;
+    h += `<div class="igr"><small>${L2('Инфляция:', 'Inflation:')}</small> ${[4, 6, 8, 10].map(x => `<button data-igr="infl" data-v="${x}" class="${(S.lvr && S.lvr.infl || 6) === x ? 'on' : ''}">${x}%</button>`).join('')}<br><small>${L2('Что если вложить ту же сумму раньше:', 'What if the same sum had been invested:')}</small> ${[30, 90, 365].map(x => `<button data-igr="days" data-v="${x}" class="${days === x ? 'on' : ''}">${x} ${L2('дн.', 'd')}</button>`).join('')}</div><div class="gr2">`;
+    for (const k in SRC) { const a = close(k, Date.now() - days * 864e5), b = close(k, Date.now()); h += rw(L2(SRC[k][1], SRC[k][2]), a && b ? Math.round(p.init * b / a).toLocaleString('ru-RU') + ' ₽' : wait) }
+    return h + '</div>';
+  }
+
+  /* ---------- расширенная аналитика (10-й уровень) ---------- */
+  function stats(p) {
+    const day = {}; for (const [t, v] of p.vh || []) day[iso(t)] = v;
+    const flow = {}; for (const e of deps(p)) flow[iso(e.d)] = (flow[iso(e.d)] || 0) + e.amt;
+    const k = Object.keys(day).sort(), r = [];
+    for (let i = 1; i < k.length; i++) { const base = day[k[i - 1]]; if (base > 0) r.push((day[k[i]] - (flow[k[i]] || 0)) / base - 1) }
+    if (r.length < 20) return { n: r.length };
+    const m = r.reduce((s, x) => s + x, 0) / r.length, sd = Math.sqrt(r.reduce((s, x) => s + (x - m) ** 2, 0) / (r.length - 1));
+    let w = 1, peak = 1, dd = 0; for (const x of r) { w *= 1 + x; peak = Math.max(peak, w); dd = Math.max(dd, 1 - w / peak) }
+    const vol = sd * Math.sqrt(252), rf = (S.key && S.key.v || 0) / 100;
+    return { n: r.length, vol, dd, sharpe: vol ? (m * 252 - rf) / vol : null };
+  }
+  function analytics(p) {
+    if (lv() < 10) return `<p class="nt">🔒 ${L2('Расширенная аналитика откроется на 10-м уровне.', 'Advanced analytics unlocks at level 10.')}</p>`;
+    const s = stats(p), sec = {}, cls = {}; let total = 0;
+    const add = (o, k, v) => o[k] = (o[k] || 0) + v;
+    for (const [t, n] of Object.entries(p.h || {})) { const a = ast(t); if (!a || !(n > 0)) continue; const v = n * a.l * a.p; total += v; add(sec, a.s, v); add(cls, a.bond ? L2('Облигации', 'Bonds') : a.fund ? L2('Фонды', 'Funds') : a.s === 'Драгоценные металлы' ? L2('Металлы', 'Metals') : L2('Акции', 'Stocks'), v) }
+    const share = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => rw(k, (v / total * 100).toFixed(1) + '%')).join('');
+    let h = `<h4>${L2('Расширенная аналитика', 'Advanced analytics')}</h4>`;
+    h += s.vol === undefined ? `<p class="nt">${L2('Риск-показатели появятся после 21 дня истории. Сейчас дней: ', 'Risk metrics need 21 days of history. Days so far: ')}${s.n ? s.n + 1 : Object.keys(p.vh || {}).length ? 1 : 0}</p>`
+      : `<div class="gr2">${rw(L2('Коэффициент Шарпа', 'Sharpe ratio'), s.sharpe == null ? '—' : s.sharpe.toFixed(2))}${rw(L2('Волатильность (год)', 'Volatility (annual)'), (s.vol * 100).toFixed(1) + '%')}${rw(L2('Макс. просадка', 'Max drawdown'), (s.dd * 100).toFixed(1) + '%')}</div><p class="nt">${L2('По дням, когда игра была открыта; безрисковая ставка — ключевая ставка в игре.', 'Based on days the game was open; risk-free rate is the in-game key rate.')}</p>`;
+    if (total) h += `<b>${L2('По секторам', 'By sector')}</b><div class="gr2">${share(sec)}</div><b>${L2('По классам активов', 'By asset class')}</b><div class="gr2">${share(cls)}</div>`;
+    return h;
+  }
+  const port = p => { try { return p && p.init > 0 ? compare(p) + analytics(p) : '' } catch (e) { console.warn(e); return '' } };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-igr]'); if (!b || b.disabled) return;
+    (S.lvr = S.lvr || {})[b.dataset.igr] = +b.dataset.v; save(); apply(); render();
+  });
+  setInterval(() => { try { apply() } catch (e) {} }, 1000);
+  return { REW, card, prof, port, apply };
 })();
 </script>
 </body>
