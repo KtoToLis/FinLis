@@ -1341,7 +1341,7 @@ IG.evTagHidden = a => { const m = typeof root.evMod === 'function' ? root.evMod(
 /* ===================== 13. УРОВНИ И F-ТОКЕНЫ ===================== */
 IG.levels = {
   NAMES: ['Новичок', 'Ученик', 'Практик', 'Инвестор', 'Эксперт', 'Мастер', 'Легенда', 'Магнат', 'Титан', 'Оракул', 'Финансист', 'Архитектор', 'Хранитель', 'Властелин', 'Бессмертный'],
-  BASE: 250, GROWTH: 1.185,
+  BASE: 250, GROWTH: 1.161,
   step(i) { return i < 1 ? 0 : Math.round(this.BASE * Math.pow(this.GROWTH, i - 1) / 10) * 10 },     // 140,170,210,260,320,…
   xpAt(i) { let s = 0; for (let k = 1; k <= i; k++) s += this.step(k); return s },                   // XP, с которого начинается уровень i
   levelOf(xp) { let i = 0; while (i < this.NAMES.length - 1 && xp >= this.xpAt(i + 1)) i++; return i },
@@ -3657,9 +3657,9 @@ const acts={
  rs:()=>open('<h3>Начать заново?</h3><p>Будут удалены портфели, достижения, F-токены, карта банка, Лента и прогресс курса. Профиль (ник, аватарка, ссылки) сохранится.</p><button class="btn" data-a="rs2">Удалить всё</button>',1),
  rs2:()=>{const k={cv:S.cv,pf:S.pf,dr:S.dr,cfl:S.cfl,qpaid:S.qpaid,qbon:S.qbon,cur:S.cur,tpl:S.tpl};S=Object.assign({ports:[],sel:null,asset:null,view:'ex',tab:'ov',per:'m',mode:'l'},k);save();close();render();setTimeout(obStart,0)}};
 /* ===== v9: уровни, фильтры, макро-события, шорт ===== */
-const ALV={SBER:1,TOFZ1:1,LKOH:2,MGNT:2,GLDRUB_TOM:2,TCORP2:2,LQDT:2,YDEX:3,OZON:3,GMKN:3,MTSS:3,SMLT:4,MTLR:4,ROSN:4,PLZL:3};
+const ALV={SBER:1,TOFZ1:1,LQDT:1,LKOH:2,MGNT:2,GLDRUB_TOM:2,TCORP2:3,MTSS:3,PLZL:3,YDEX:4,ROSN:4,GMKN:5,OZON:5,SMLT:7,MTLR:7};
 const ulv=()=>S.adm?IG.levels.NAMES.length:lvl(achPts()).i+1,user={get level(){return ulv()}};
-const lvOf=a=>ALV[a.t]||1,isLk=a=>!window.IG_DEMO&&user.level<lvOf(a);
+const lvOf=a=>ALV[a.t]||1,isLk=a=>!window.IG_DEMO&&user.level<lvOf(a)&&!S.ports.some(p=>p.h[a.t]);
 const lkMsg=a=>L2('Откроется на '+lvOf(a)+' уровне','Unlocks at level '+lvOf(a));
 const toast=m=>{const d=document.createElement('div');d.textContent=m;$('#tt').append(d);setTimeout(()=>d.remove(),4000)};
 Object.assign(BR,{GLDRUB_TOM:['#d4af37','#8a6d00','GOLD'],OZON:['#005bff','#001a6e','OZON'],SMLT:['#00a859','#00522d','SMLT'],MTLR:['#c62828','#4a0f0f','MTLR'],MTSS:['#e30611','#7a0008','MTS'],ROSN:['#d99a00','#7a5200','ROSN'],PLZL:['#fdb515','#a86e00','PLZL']});
