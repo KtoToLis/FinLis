@@ -12037,5 +12037,49 @@ window.IGR = (() => {
   return { REW, card, prof, port, apply };
 })();
 </script>
+<script id="fx-course">
+/* ===== Глава 8. Валюта и Forex (RU/EN/中文) ===== */
+(()=>{
+const T=(r,e,z)=>window.ZH?z:(typeof LG!=='undefined'&&LG==='en'?e:r);
+const P=(r,e,z)=>'<p>'+T(r,e,z)+'</p>', H=(r,e,z)=>'<h3 class="s">'+T(r,e,z)+'</h3>';
+const UL=a=>'<ul>'+a.map(x=>'<li>'+T(...x)+'</li>').join('')+'</ul>', W=s=>'<div class="wr">'+s+'</div>';
+const mk=(id,ic,title,h,x)=>Object.defineProperties(Object.assign({id,ic,h},x||{}),{
+ t:{get:()=>T(...title),enumerable:true},
+ c:{get:()=>T('Глава 8. Валюта и Forex','Chapter 8. Currency and Forex','第8章 货币与外汇'),enumerable:true}});
+const list=[
+mk('fx1','💱 ',['Forex и кросс-курс','Forex and cross rates','外汇市场与交叉汇率'],()=>
+ P('Forex — внебиржевой рынок обмена валют. <b>EUR/USD = 1,07</b> значит, что 1 евро стоит 1,07 $.','Forex is the over-the-counter currency market. <b>EUR/USD = 1.07</b> means 1 euro costs $1.07.','外汇（Forex）是场外货币兑换市场。<b>EUR/USD = 1.07</b> 表示1欧元价值1.07美元。')
+ +P('Разница между ценой покупки и продажи — <b>спред</b>. Купили по 1,0702, сразу продали по 1,0700 — вы уже в минусе.','The gap between the buying and selling price is the <b>spread</b>. Buy at 1.0702, sell at once at 1.0700 and you are already down.','买入价与卖出价之差叫<b>点差</b>。以1.0702买入、立刻以1.0700卖出，就已经亏损。')
+ +H('Кто даёт доступ','Who gives access','谁提供交易通道')
+ +P('В России — форекс-дилер с лицензией Банка России (проверить можно на cbr.ru). Неквалифицированный инвестор сначала проходит тестирование. Зарубежная «лицензия» российскую не заменяет.','In Russia it is a forex dealer licensed by the Bank of Russia (check on cbr.ru). A non-qualified investor must pass a test first. A foreign “licence” does not replace a Russian one.','在俄罗斯，须通过持有俄罗斯央行牌照的外汇交易商（可在 cbr.ru 查询）。非合格投资者要先通过测试。外国“牌照”不能代替俄罗斯牌照。')
+ +H('Кросс-курс','Cross rate','交叉汇率')
+ +P('Доллар 89 ₽, евро 95 ₽. Значит, евро стоит 95 / 89 ≈ <b>1,07 $</b>.','A dollar is 89 ₽, a euro is 95 ₽. So a euro costs 95 / 89 ≈ <b>$1.07</b>.','1美元=89卢布，1欧元=95卢布，所以1欧元≈95 / 89 = <b>1.07美元</b>。')),
+mk('fx2','⚖️ ',['Арбитраж и ошибка в курсе','Arbitrage and pricing errors','套利与报价错误'],()=>
+ P('Арбитраж — заработок на разнице цен на разных рынках. Если евро продают за 1,05 $: 89 000 ₽ → 1 000 $ → 952,38 € → 90 476 ₽, прибыль <b>1 476 ₽</b>.','Arbitrage means earning on price differences between markets. If a euro sells for $1.05: 89,000 ₽ → $1,000 → €952.38 → 90,476 ₽, a profit of <b>1,476 ₽</b>.','套利是利用不同市场的价差赚钱。若欧元售价1.05美元：89,000卢布 → 1,000美元 → 952.38欧元 → 90,476卢布，盈利<b>1,476卢布</b>。')
+ +P('С комиссией 0,6% за каждый из трёх обменов останется 88 857 ₽ — <b>убыток 143 ₽</b>.','With a 0.6% fee on each of the three exchanges you keep 88,857 ₽, a <b>loss of 143 ₽</b>.','若三次兑换每次收费0.6%，只剩88,857卢布，即<b>亏损143卢布</b>。')
+ +H('Ошибка в курсе','A broken rate','错误汇率')
+ +P('Евро за 0,5 $ (при кросс-курсе около 1,07 $) почти наверняка сбой. Попытка заработать на нём может обернуться спором, ограничениями по договору и претензиями об убытках. Не открывайте сделок, сделайте скриншот и напишите в поддержку.','A euro at $0.50 (with a cross rate near $1.07) is almost certainly a glitch. Trying to profit from it can lead to a dispute, contract restrictions and claims for losses. Do not trade, take a screenshot and contact support.','欧元报0.5美元（交叉汇率约1.07美元）几乎肯定是系统故障。试图借此获利可能引发争议、合同限制和损失索赔。请不要交易，截图并联系客服。')
+ +H('Что установлено правилами Банка России','What Bank of Russia rules say','俄罗斯央行规则')
+ +UL([['Котировка дилера не должна отклоняться от лучшей рыночной больше чем на 0,5%.','A dealer’s quote must not deviate from the best market quote by more than 0.5%.','交易商报价偏离市场最优报价不得超过0.5%。'],
+ ['Дилер не может сам изменить или расторгнуть заключённую сделку.','A dealer cannot change or cancel a concluded trade on its own.','交易商不得单方面修改或解除已成交的交易。'],
+ ['Клиент отвечает за убытки, причинённые дилеру по его вине.','A client is liable for losses caused to the dealer through the client’s fault.','客户须对因自身过错给交易商造成的损失负责。'],
+ ['Перед судом обязательно нужно направить претензию.','A formal claim must be sent before going to court.','起诉前必须先提交书面索赔。']])
+ +W('<b>'+T('Позиция курса:','Our view:','本课程立场：')+'</b> '+T('наживаться на явной ошибке не стоит.','do not profit from an obvious error.','不应利用明显的错误牟利。'))),
+mk('fx3','⚠︎ ',['Плечо на Forex и красные флаги','Forex leverage and red flags','外汇杠杆与危险信号'],()=>
+ P('Пример: свои 10 000 ₽ и плечо ×40 дают позицию 400 000 ₽. Курс против вас на 1% — минус 4 000 ₽, на 2,5% — потеряно всё.','Example: 10,000 ₽ of your own and ×40 leverage give a 400,000 ₽ position. 1% against you costs 4,000 ₽; 2.5% wipes you out.','例如：自有资金10,000卢布、40倍杠杆，持仓为400,000卢布。汇率反向变动1%亏4,000卢布，变动2.5%则全部亏光。')
+ +P('Спред и плата за перенос позиции (своп) тоже уменьшают счёт. При нехватке обеспечения дилер закроет позиции — это <b>стоп-аут</b>.','Spread and the overnight fee (swap) also eat into the account. If your margin runs short, the dealer closes your positions: a <b>stop-out</b>.','点差和隔夜费（掉期）也会减少账户资金。保证金不足时交易商会强制平仓（<b>stop-out</b>）。')
+ +H('Красные флаги','Red flags','危险信号')
+ +UL([['Гарантированный доход.','Guaranteed income.','承诺保本收益。'],['Нет лицензии Банка России.','No Bank of Russia licence.','没有俄罗斯央行牌照。'],['«Налог» или «комиссия» перед выводом денег.','A “tax” or “fee” before you can withdraw.','提现前要求先交“税费”或“手续费”。'],['«Наставник» торопит или просит доступ к счёту.','A “mentor” rushes you or asks for account access.','“导师”催促你或索要账户权限。']])),
+mk('kfx','✍ ',['Проверь себя: глава 8','Check yourself: chapter 8','自测：第8章'],()=>quiz('kfx'),{q:'kfx'})];
+const Q=(q,o,a,e)=>({q:T(...q),o:o.map(x=>Array.isArray(x)?T(...x):x),a,e:T(...e)});
+Object.defineProperty(QZ,'kfx',{enumerable:true,get:()=>[
+ Q(['Доллар 80 ₽, евро 100 ₽. Сколько долларов стоит евро?','A dollar is 80 ₽, a euro 100 ₽. How many dollars is a euro?','1美元=80卢布，1欧元=100卢布。1欧元等于多少美元？'],[['0,8','0.8','0.8'],['1,25','1.25','1.25'],'20'],1,['100 / 80 = 1,25.','100 / 80 = 1.25.','100 / 80 = 1.25。']),
+ Q(['Почему арбитраж может дать убыток?','Why can arbitrage lose money?','为什么套利可能亏损？'],[['Расходы больше разницы курсов','Costs exceed the price gap','成本超过价差'],['Евро всегда дешевеет','The euro always falls','欧元总在贬值'],['Арбитраж запрещён','Arbitrage is banned','套利被禁止']],0,['Комиссии и спред могут съесть всю разницу.','Fees and spread can eat the whole gap.','手续费和点差可能吃掉全部价差。']),
+ Q(['Курс отличается от рыночного вдвое. Что делать?','A rate is twice off the market. What do you do?','汇率与市场价相差一倍，应该怎么做？'],[['Купить на малую сумму и проверить вывод','Buy a little and test a withdrawal','小额买入并测试提现'],['Взять плечо','Use leverage','加杠杆'],['Сообщить в поддержку','Tell support','告知客服']],2,['Даже маленькая сделка по ошибочному курсу может привести к спору.','Even a small trade at a wrong rate can lead to a dispute.','按错误汇率即使小额交易也可能引发争议。']),
+ Q(['10 000 ₽, плечо ×40, курс пошёл против вас на 1%. Сколько вы потеряли?','10,000 ₽, ×40 leverage, the rate moves 1% against you. Your loss?','本金10,000卢布，40倍杠杆，汇率反向变动1%。亏多少？'],['100 ₽','4 000 ₽','400 ₽'],1,['Убыток считается со всей позиции: 400 000 × 1% = 4 000 ₽.','Loss is on the whole position: 400,000 × 1% = 4,000 ₽.','亏损按全部持仓计算：400,000 × 1% = 4,000卢布。'])]});
+const C7n='Глава 7. Деньги сегодня';let k=CRS.length-1;CRS.forEach((l,i)=>{if(l.c===C7n)k=i});
+CRS.splice(k+1,0,...list);
+})();
+</script>
 </body>
 </html>
