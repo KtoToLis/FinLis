@@ -4,7 +4,7 @@
 
 **FinLis** (a.k.a. *Oversize*) is a free game that teaches the basics of investing with **virtual money only**.
 You build portfolios from Russian stocks, bonds and funds, watch real delayed Moscow Exchange (MOEX) quotes, read
-company reports, learn from 48 short lessons, earn achievements and compete with friends and clubs.
+company reports, learn from 52 short lessons, earn achievements and compete with friends and clubs.
 Nothing in FinLis is investment advice, and no real money is ever involved.
 
 - Web: <https://ktotolis.github.io/FinLis/>
